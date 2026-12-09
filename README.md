@@ -24,3 +24,9 @@ cd ~/projects/dinochron && node --test && gh run list -R amurlaniakea/dinochron 
 ## Licencia
 
 Este proyecto se distribuye bajo la licencia oficial **GNU Affero General Public License v3.0 o posterior (`AGPL-3.0-or-later`)**. Consulta el texto completo en [LICENSE](LICENSE).
+
+## Contacto
+
+- **Autor:** Pedro Sordo Martínez (`MagoPredator`)
+- **GitHub:** https://github.com/amurlaniakea
+- **Correo electrónico:** amurlaniakea@gmail.com
