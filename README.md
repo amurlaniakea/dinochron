@@ -15,6 +15,22 @@ Portal educativo interactivo de paleontología con visualización 3D (**Three.js
 - **Mapamundi de Excavación (`#leafletMap`):** instancia `window.dinochronMap`, capas `vectorContinentsLayer`, `driftLayerGroup` y `markersLayer`, respaldo vectorial GeoJSON, recálculo con `invalidateSize()` en `mod3`, y yacimientos globales e ibéricos vía `DINOCHRON_EXTRA_SITES` y `scripts/connect-sites-extra.js`.
 - **Interfaz y referencias:** soporte de tema claro/oscuro y acordeón `<details class="refs-accordion">` plegado por defecto.
 
+## Instalación
+
+Clona el repositorio y arranca un servidor HTTP local:
+
+```bash
+git clone [https://github.com/amurlaniakea/dinochron.git](https://github.com/amurlaniakea/dinochron.git)
+cd dinochron
+python3 -m http.server 8000
+```
+
+## Modo de uso
+
+1. Abre `http://localhost:8000` o visita la versión en vivo en [GitHub Pages](https://amurlaniakea.github.io/dinochron/).
+2. Explora los 8 especímenes en el **Laboratorio 3D** con los controles de auto-rotación, rayos X y rejilla métrica.
+3. Cambia a la pestaña del **Mapamundi de Excavación** (`#leafletMap`) para filtrar yacimientos globales e ibéricos e inspeccionar capas y referencias.
+
 ## Pruebas y CI/CD
 
 ```bash
