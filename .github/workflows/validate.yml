@@ -1,0 +1,24 @@
+name: Validate DinoChron
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check files and license
+        run: test -s index.html && test -s README.md && test -s LICENSE
+      - name: Validate HTML and scripts
+        run: |
+          node -e "const fs=require('fs'),vm=require('vm'),h=fs.readFileSync('index.html','utf8');for(const t of ['<!doctype html>','<html','<body'])if(!h.toLowerCase().includes(t))throw Error(t);let i=0;for(const m of h.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi)){if(m[1].trim())new vm.Script(m[1],{filename:'s'+(++i)+'.js'});}console.log('OK scripts:',i);"
+      - name: Check external URLs
+        run: |
+          node -e "const fs=require('fs'),h=fs.readFileSync('index.html','utf8'),u=[...new Set([...h.matchAll(/(?:src|href)=[\"'](https?:\/\/[^\"']+)[\"']/gi)].map(x=>x[1]))];(async()=>{for(const x of u){const r=await fetch(x);if(!r.ok)throw Error(r.status+' '+x);console.log('OK',r.status,x);}})();"
