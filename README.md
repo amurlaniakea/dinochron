@@ -1,7 +1,28 @@
 # DinoChron – Portal Interactivo de Paleontología
 
-Portal web educativo e interactivo sobre paleontología mesozoica, osteología 3D y yacimientos globales.
+Portal educativo interactivo de paleontología con visualización 3D (**Three.js r128** + `OrbitControls`), cronología y gráficas (**Chart.js 4.4.1**), y mapamundi de yacimientos y paleogeografía (**Leaflet 1.9.4** + capas vectoriales continentales).
 
-- **Cronovisor de Eras**: Dinámica temporal del Triásico, Jurásico y Cretácico con datos climáticos y de biodiversidad.
-- **Laboratorio de Fósiles 3D**: Modelos osteológicos interactivos con puntos anatómicos y medidas verificadas.
-- **Mapamundi de Excavación**: Reconstrucciones paleogeográficas y yacimientos con referencias bibliográficas.
+- **Sitio en vivo (GitHub Pages):** https://amurlaniakea.github.io/dinochron/
+- **Repositorio:** https://github.com/amurlaniakea/dinochron
+
+## Vista previa en GitHub Pages
+
+![Captura de DinoChron en GitHub Pages](docs/dinochron-pages.png)
+
+Para generar `docs/dinochron-pages.png` desde WSL2:
+
+```bash
+mkdir -p docs && npx --yes playwright screenshot --viewport-size="1366,768" [https://amurlaniakea.github.io/dinochron/](https://amurlaniakea.github.io/dinochron/) docs/dinochron-pages.png
+```
+
+## Módulos y características
+
+- **Laboratorio 3D (8 especímenes):** *Tyrannosaurus rex* (`trex`), *Triceratops horridus* (`triceratops`), *Spinosaurus aegyptiacus* (`spinosaurus`), *Stegosaurus stenops* (`stegosaurus`), *Velociraptor mongoliensis* (`velociraptor`), *Patagotitan mayorum* (`patagotitan`), *Allosaurus fragilis* (`allosaurus`) y *Brachiosaurus altithorax* (`brachiosaurus`), con auto-rotación, rayos X y rejilla métrica.
+- **Mapamundi de Excavación (`#leafletMap`):** instancia `window.dinochronMap`, capas `vectorContinentsLayer`, `driftLayerGroup` y `markersLayer`, respaldo vectorial GeoJSON, recálculo con `invalidateSize()` en `mod3`, y yacimientos globales e ibéricos vía `DINOCHRON_EXTRA_SITES` y `scripts/connect-sites-extra.js`.
+- **Interfaz y referencias:** soporte de tema claro/oscuro y acordeón `<details class="refs-accordion">` plegado por defecto.
+
+## Pruebas y CI/CD
+
+```bash
+cd ~/projects/dinochron && node --test && gh run list -R amurlaniakea/dinochron --limit 3
+```
