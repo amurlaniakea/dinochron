@@ -25,6 +25,12 @@ cd dinochron
 python3 -m http.server 8000
 ```
 
+
+### Si faltan dependencias
+
+- **Node.js, Git o Python 3 (Ubuntu/WSL2):** `sudo apt update && sudo apt install -y nodejs git python3`
+- **Capturas con Playwright y Chromium:** `npx --yes playwright install --with-deps chromium` (o instala librerías como `libnss3`, `libgbm1` y `libasound2t64` vía `apt` si el entorno lo requiere).
+
 ## Modo de uso
 
 1. Abre `http://localhost:8000` o visita la versión en vivo en [GitHub Pages](https://amurlaniakea.github.io/dinochron/).
