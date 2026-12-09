@@ -1,13 +1,21 @@
 (() => {
   const sites = window.DINOCHRON_EXTRA_SITES || [];
   if (!sites.length || typeof window.L === 'undefined') return;
-  const map = window.dinochronMap || window.map;
-  if (!map || typeof map.addLayer !== 'function') return;
-  for (const s of sites) {
-    const marker = window.L.circleMarker(s.coords, { radius: 6 });
-    marker.bindPopup(`<b>${s.name}</b><br>${s.period}<br><small>${s.reference}</small>`);
-    marker.addTo(map);
-  }
+  let added = false;
+  const attach = () => {
+    if (added) return;
+    const map = window.dinochronMap || window.map;
+    if (!map || typeof map.addLayer !== 'function') return;
+    added = true;
+    for (const s of sites) {
+      const m = window.L.circleMarker(s.coords, { radius: 6, color: '#f59e0b', fillOpacity: 0.85 });
+      m.bindPopup(`<b>${s.name}</b><br>${s.period}<br><small>${s.reference}</small>`).addTo(map);
+    }
+    if (typeof map.invalidateSize === 'function') map.invalidateSize();
+  };
+  attach();
+  window.addEventListener('load', attach);
+  document.addEventListener('click', () => setTimeout(attach, 100));
 })();
 (() => {
   const sites = window.DINOCHRON_EXTRA_SITES || [];

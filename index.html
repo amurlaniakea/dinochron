@@ -3386,7 +3386,9 @@
         driftLayerGroup = L.layerGroup().addTo(leafletMap);
         markersLayer = L.layerGroup().addTo(leafletMap);
 
+        window.dinochronMap = leafletMap;
         updateLeafletTiles();
+        document.querySelectorAll('.tab-btn[data-tab="mod3"]').forEach(b => b.addEventListener('click', () => setTimeout(() => leafletMap.invalidateSize(), 80)));
         renderVectorContinents();
         renderLeafletMarkers();
       }
