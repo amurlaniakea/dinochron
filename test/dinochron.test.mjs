@@ -22,3 +22,12 @@ test('inline scripts and extra scripts compile without syntax errors', () => {
     new vm.Script(fs.readFileSync(`scripts/${f}`, 'utf8'), { filename: f });
   }
 });
+test('extra scripts exist and are linked in index.html', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const files = fs.readdirSync('scripts').filter((f) => f.endsWith('.js'));
+  assert.ok(files.length > 0);
+  for (const f of files) {
+    assert.ok(fs.existsSync(`scripts/${f}`), `Missing scripts/${f}`);
+    assert.ok(html.includes(`scripts/${f}`), `Not linked in index.html: ${f}`);
+  }
+});
