@@ -31,3 +31,15 @@ test('extra scripts exist and are linked in index.html', () => {
     assert.ok(html.includes(`scripts/${f}`), `Not linked in index.html: ${f}`);
   }
 });
+test('extra excavation sites have valid coords and references', () => {
+  const ctx = { window: {} };
+  vm.runInNewContext(fs.readFileSync('scripts/dinochron-sites-extra.js', 'utf8'), ctx, { filename: 'dinochron-sites-extra.js' });
+  const sites = ctx.window.DINOCHRON_EXTRA_SITES;
+  assert.ok(Array.isArray(sites) && sites.length > 0);
+  for (const s of sites) {
+    assert.ok(Array.isArray(s.coords) && s.coords.length === 2);
+    assert.equal(typeof s.coords[0], 'number');
+    assert.equal(typeof s.coords[1], 'number');
+    assert.ok(typeof s.reference === 'string' && s.reference.length > 0);
+  }
+});
