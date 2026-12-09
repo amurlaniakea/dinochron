@@ -1,0 +1,3814 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DinoChron – Portal Interactivo de Paleontología</title>
+
+  <!-- Dependencias Científicas Externas (Three.js r128, OrbitControls, Chart.js 4.4.1, Leaflet.js 1.9.4) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    /* ==========================================================================
+       1. VARIABLES DE DISEÑO Y PALETA DE MUSEO NOCTURNO / CLARO
+       ========================================================================== */
+    :root {
+      --bg-primary: #0b0e14;
+      --bg-secondary: #131822;
+      --bg-tertiary: #1b2230;
+      --bg-glass: rgba(19, 24, 34, 0.9);
+      --border-color: rgba(217, 119, 6, 0.35);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-ochre: #d97706;
+      --accent-terracotta: #e07a5f;
+      --accent-emerald: #10b981;
+      --accent-green-sig: #22c55e;
+      --accent-purple: #a855f7;
+      --accent-cyan: #06b6d4;
+      --shadow-card: 0 12px 32px -10px rgba(0, 0, 0, 0.75);
+      --glow-ochre: 0 0 16px rgba(217, 119, 6, 0.35);
+      --glow-emerald: 0 0 16px rgba(16, 185, 129, 0.35);
+      --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f4f1ea;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #ebe5d8;
+      --bg-glass: rgba(255, 255, 255, 0.94);
+      --border-color: rgba(194, 65, 12, 0.35);
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --text-primary: #1e293b;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-ochre: #b45309;
+      --accent-terracotta: #c2410c;
+      --accent-emerald: #059669;
+      --accent-green-sig: #16a34a;
+      --accent-purple: #9333ea;
+      --accent-cyan: #0891b2;
+      --shadow-card: 0 10px 25px -8px rgba(30, 41, 59, 0.14);
+      --glow-ochre: 0 0 10px rgba(180, 83, 9, 0.2);
+      --glow-emerald: 0 0 10px rgba(5, 150, 105, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       2. CABECERA, LEMA Y CAJÓN DE INSIGNIAS
+       ========================================================================== */
+    header {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      padding: 0.85rem 1.25rem;
+    }
+
+    .header-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .logo-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent-ochre), var(--accent-terracotta));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--glow-ochre);
+      flex-shrink: 0;
+    }
+
+    h1.brand-name {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--text-primary), var(--accent-ochre));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-weight: 700;
+    }
+
+    .motto {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .lang-switcher {
+      display: inline-flex;
+      background: var(--bg-tertiary);
+      border-radius: 10px;
+      padding: 0.2rem;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.35rem 0.6rem;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .lang-btn.active {
+      background: var(--accent-ochre);
+      color: #ffffff;
+      box-shadow: var(--glow-ochre);
+    }
+
+    .theme-btn, .drawer-toggle-btn {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.45rem 0.8rem;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s;
+      font-weight: 600;
+    }
+
+    .theme-btn:hover, .drawer-toggle-btn:hover {
+      border-color: var(--accent-ochre);
+    }
+
+    /* Cajón de Insignias de Paleontólogo */
+    .badges-bar {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.65rem 1.25rem;
+    }
+
+    .badges-bar.collapsed {
+      display: none;
+    }
+
+    .badges-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .badges-label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badges-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+      border: 1px dashed var(--border-subtle);
+      transition: all 0.35s ease;
+    }
+
+    .badge-pill.unlocked {
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent-emerald);
+      border: 1px solid var(--accent-emerald);
+      box-shadow: var(--glow-emerald);
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       3. NAVEGACIÓN PRINCIPAL DE MÓDULOS
+       ========================================================================== */
+    main {
+      flex: 1;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .module-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 768px) {
+      .module-tabs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tab-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 0.9rem 1.1rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      color: var(--text-primary);
+      transition: all 0.25s ease;
+      box-shadow: var(--shadow-card);
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent-ochre);
+      transform: translateY(-2px);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.18), rgba(224, 122, 95, 0.12));
+      border-color: var(--accent-ochre);
+      box-shadow: var(--glow-ochre);
+    }
+
+    .tab-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: var(--bg-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .tab-btn.active .tab-icon {
+      background: var(--accent-ochre);
+      color: #fff;
+    }
+
+    .tab-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tab-num {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--accent-ochre);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .tab-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       4. PANELES DE MÓDULO Y CONTROLES COMUNES
+       ========================================================================== */
+    .module-section {
+      display: none;
+      flex-direction: column;
+      gap: 1.25rem;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .module-section.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 1.25rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* ==========================================================================
+       5. MÓDULO 1: CRONOVISOR DE ERAS + CHART.JS
+       ========================================================================== */
+    .paleo-backdrop {
+      border-radius: 14px;
+      padding: 1.1rem;
+      border: 1px solid var(--border-color);
+      transition: background 0.6s ease, border-color 0.6s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .paleo-backdrop.era-triassic {
+      background: linear-gradient(135deg, rgba(124, 45, 18, 0.35), rgba(180, 83, 9, 0.18));
+    }
+
+    .paleo-backdrop.era-jurassic {
+      background: linear-gradient(135deg, rgba(6, 78, 59, 0.4), rgba(16, 185, 129, 0.18));
+    }
+
+    .paleo-backdrop.era-cretaceous {
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.35), rgba(217, 119, 6, 0.2));
+    }
+
+    .paleo-backdrop.era-kpg {
+      background: linear-gradient(135deg, rgba(153, 27, 27, 0.48), rgba(234, 88, 12, 0.25));
+    }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      background: rgba(11, 14, 20, 0.72);
+      border-radius: 12px;
+      padding: 0.75rem;
+      border: 1px solid var(--border-subtle);
+    }
+
+    [data-theme="light"] .chart-box {
+      background: rgba(255, 255, 255, 0.88);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.95rem;
+    }
+
+    .telemetry-box {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 0.75rem;
+    }
+
+    .telemetry-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-top: 0.2rem;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+      margin-top: 1rem;
+    }
+
+    .era-btn, .action-btn {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .era-btn:hover, .action-btn:hover {
+      border-color: var(--accent-ochre);
+    }
+
+    .era-btn.active, .action-btn.active {
+      background: var(--accent-ochre);
+      color: #ffffff;
+      border-color: var(--accent-ochre);
+      box-shadow: var(--glow-ochre);
+    }
+
+    .slider-container {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-tertiary);
+      outline: none;
+      border: 1px solid var(--border-subtle);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-ochre);
+      cursor: pointer;
+      box-shadow: var(--glow-ochre);
+      border: 2px solid #fff;
+    }
+
+    /* Tarjetas de Fauna (Módulo 1 - 4 especies por período) */
+    .fauna-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .dino-card {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .dino-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-emerald);
+    }
+
+    .dino-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .dino-name {
+      font-weight: 800;
+      font-size: 1.02rem;
+      font-style: italic;
+    }
+
+    .dino-badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      background: rgba(217, 119, 6, 0.2);
+      color: var(--accent-ochre);
+      white-space: nowrap;
+    }
+
+    .dino-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent-emerald);
+    }
+
+    .dino-desc {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .dino-ref {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      border-top: 1px dashed var(--border-subtle);
+      padding-top: 0.4rem;
+      margin-top: auto;
+    }
+
+    /* ==========================================================================
+       6. MÓDULO 2: LABORATORIO 3D (THREE.JS + HOTSPOTS PROYECTADOS)
+       ========================================================================== */
+    .split-layout {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 980px) {
+      .split-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .three-viewport {
+      position: relative;
+      width: 100%;
+      height: 460px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      background: radial-gradient(circle at center, #182030 0%, #070a0f 100%);
+    }
+
+    @media (max-width: 640px) {
+      .three-viewport {
+        height: 360px;
+      }
+    }
+
+    .three-viewport canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Pines HTML 3D Proyectados sobre el Canvas WebGL */
+    .hotspot-pin-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-ochre);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(217, 119, 6, 0.85);
+      transition: transform 0.15s ease, background-color 0.2s ease, opacity 0.2s ease;
+      z-index: 10;
+    }
+
+    .hotspot-pin-3d:hover, .hotspot-pin-3d.selected {
+      background: var(--accent-emerald);
+      transform: translate(-50%, -50%) scale(1.22);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.95);
+      z-index: 15;
+    }
+
+    .hotspot-pin-3d.occluded {
+      opacity: 0.35;
+    }
+
+    .specimen-hud {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      background: rgba(11, 14, 20, 0.85);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.5rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #e2e8f0;
+      pointer-events: none;
+    }
+
+    .hotspot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      margin-top: 0.75rem;
+    }
+
+    .hotspot-item {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.65rem 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      transition: all 0.2s;
+    }
+
+    .hotspot-item:hover, .hotspot-item.selected {
+      border-color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .hotspot-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-ochre);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hotspot-item.selected .hotspot-num {
+      background: var(--accent-emerald);
+    }
+
+    .inspector-box {
+      background: var(--bg-tertiary);
+      border-left: 4px solid var(--accent-emerald);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-top: 0.85rem;
+    }
+
+    /* ==========================================================================
+       7. MÓDULO 3: LEAFLET.JS MAPAMUNDI DE EXCAVACIÓN
+       ========================================================================== */
+    .leaflet-wrapper {
+      position: relative;
+      width: 100%;
+      height: 460px;
+      min-height: 420px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      background: #0c1322;
+      z-index: 1;
+    }
+
+    #leafletMap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 420px;
+      background: #0c1322;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: var(--bg-secondary) !important;
+      color: var(--text-primary) !important;
+      border: 1px solid var(--accent-ochre);
+      border-radius: 12px !important;
+    }
+
+    .leaflet-popup-tip {
+      background: var(--bg-secondary) !important;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-top: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .site-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.85rem;
+    }
+
+    .site-chip {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 0.4rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .site-chip.active, .site-chip:hover {
+      background: var(--accent-terracotta);
+      color: #fff;
+      border-color: var(--accent-terracotta);
+    }
+
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      margin-top: 0.5rem;
+    }
+
+    .meta-table td {
+      padding: 0.45rem 0;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+
+    .meta-table td:first-child {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      width: 36%;
+      padding-right: 0.5rem;
+    }
+
+    .citation-box {
+      background: rgba(217, 119, 6, 0.1);
+      border: 1px solid rgba(217, 119, 6, 0.3);
+      border-radius: 10px;
+      padding: 0.7rem;
+      margin-top: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       8. SISTEMA DE GAMIFICACIÓN (QUIZ POR MÓDULO)
+       ========================================================================== */
+    .quiz-card {
+      background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.25rem;
+    }
+
+    .quiz-question-block {
+      margin-bottom: 1.15rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .quiz-q-text {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .quiz-opt-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 0.6rem 0.85rem;
+      border-radius: 10px;
+      text-align: left;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .quiz-opt-btn:hover {
+      border-color: var(--accent-ochre);
+    }
+
+    .quiz-opt-btn.selected {
+      border-color: var(--accent-ochre);
+      background: rgba(217, 119, 6, 0.18);
+      font-weight: 600;
+    }
+
+    .quiz-opt-btn.correct {
+      border-color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.22);
+      color: var(--accent-emerald);
+      font-weight: 700;
+    }
+
+    .quiz-opt-btn.wrong {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+    }
+
+    .quiz-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .submit-quiz-btn {
+      background: linear-gradient(135deg, var(--accent-emerald), #059669);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.65rem 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--glow-emerald);
+      transition: transform 0.15s;
+    }
+
+    .submit-quiz-btn:hover {
+      transform: scale(1.02);
+    }
+
+    .quiz-feedback {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       9. SECCIÓN DE BIBLIOGRAFÍA CIENTÍFICA Y PIE DE PÁGINA
+       ========================================================================== */
+    .bibliography-section {
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto 1.5rem auto;
+      padding: 0 1.25rem;
+    }
+
+    .bib-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .bib-list li {
+      background: var(--bg-tertiary);
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      border-left: 3px solid var(--accent-ochre);
+    }
+
+    footer {
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border-subtle);
+      padding: 1.25rem;
+    }
+
+    .footer-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .license-pill {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .signature {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.92rem;
+      letter-spacing: 0.03em;
+    }
+
+    .sig-mago {
+      color: #22c55e;
+    }
+
+    .sig-spain {
+      color: #a855f7;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       CABECERA PRINCIPAL
+       ====================================================================== -->
+  <header>
+    <div class="header-container">
+      <div class="brand-block">
+        <div class="brand-title-row">
+          <div class="logo-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2C7 2 4 6 4 10c0 2.5 1.5 4.5 3 5.5V20h3v-2h4v2h3v-4.5c1.5-1 3-3 3-5.5 0-4-3-8-8-8z"/>
+              <circle cx="9" cy="10" r="1.5" fill="#ffffff"/>
+              <circle cx="15" cy="10" r="1.5" fill="#ffffff"/>
+            </svg>
+          </div>
+          <h1 class="brand-name">DinoChron</h1>
+          <span class="brand-tag" data-i18n="subtitleTag">MUSEO DIGITAL MESOZOICO</span>
+        </div>
+        <p class="motto">Tecnósfera al servicio de la Biósfera. — La Paz Es El Camino.</p>
+      </div>
+
+      <div class="header-controls">
+        <div class="lang-switcher" role="group" aria-label="Selector de idioma">
+          <button class="lang-btn active" data-lang="es">ES</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="fr">FR</button>
+        </div>
+        <button id="badgeDrawerBtn" class="drawer-toggle-btn" type="button">
+          <span>🏅</span>
+          <span id="badgeCountLabel">0/3</span>
+        </button>
+        <button id="themeToggle" class="theme-btn" type="button">
+          <span id="themeIcon">☀️</span>
+          <span id="themeText" data-i18n="themeLight">Modo Claro</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       CAJÓN DE INSIGNIAS DE PALEONTÓLOGO
+       ====================================================================== -->
+  <section class="badges-bar" id="badgesDrawer" aria-label="Insignias de Paleontólogo">
+    <div class="badges-inner">
+      <div class="badges-label">
+        <span>🏅</span>
+        <span data-i18n="badgesTitle">Insignias de Paleontólogo Desbloqueadas:</span>
+      </div>
+      <div class="badges-list">
+        <div class="badge-pill" id="badge-chrono">
+          <span>⏳</span>
+          <span data-i18n="badge1">Crononauta Mesozoico</span>
+        </div>
+        <div class="badge-pill" id="badge-osteo">
+          <span>🦴</span>
+          <span data-i18n="badge2">Osteólogo 3D</span>
+        </div>
+        <div class="badge-pill" id="badge-excav">
+          <span>🌍</span>
+          <span data-i18n="badge3">Explorador de Yacimientos</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       CONTENIDO PRINCIPAL (3 MÓDULOS DIDÁCTICOS)
+       ====================================================================== -->
+  <main>
+    <nav class="module-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="mod1" role="tab" aria-selected="true">
+        <div class="tab-icon">⏱️</div>
+        <div class="tab-meta">
+          <span class="tab-num" data-i18n="mod1Num">Módulo 01 · Chart.js</span>
+          <span class="tab-title" data-i18n="mod1Title">El Cronovisor de Eras</span>
+        </div>
+      </button>
+
+      <button class="tab-btn" data-tab="mod2" role="tab" aria-selected="false">
+        <div class="tab-icon">🦴</div>
+        <div class="tab-meta">
+          <span class="tab-num" data-i18n="mod2Num">Módulo 02 · Three.js WebGL</span>
+          <span class="tab-title" data-i18n="mod2Title">Laboratorio de Fósiles 3D</span>
+        </div>
+      </button>
+
+      <button class="tab-btn" data-tab="mod3" role="tab" aria-selected="false">
+        <div class="tab-icon">🌍</div>
+        <div class="tab-meta">
+          <span class="tab-num" data-i18n="mod3Num">Módulo 03 · Leaflet.js GIS</span>
+          <span class="tab-title" data-i18n="mod3Title">Mapamundi de Excavación</span>
+        </div>
+      </button>
+    </nav>
+
+    <!-- ====================================================================
+         MÓDULO 1: EL CRONOVISOR DE ERAS (CHART.JS MULTIEJE + FAUNA)
+         ==================================================================== -->
+    <section id="mod1" class="module-section active">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">⏱️ <span data-i18n="chronoHeader">Simulador Paleoambiental y Biodiversidad (252 – 66 Ma)</span></h2>
+          <span class="brand-tag" id="currentPeriodLabel">PERÍODO TRIÁSICO</span>
+        </div>
+
+        <div class="paleo-backdrop era-triassic" id="paleoBackdrop">
+          <div class="chart-box">
+            <canvas id="biodiversityChart"></canvas>
+          </div>
+
+          <div class="controls-row">
+            <button class="era-btn active" data-ma="225" data-i18n="btnTriassic">Triásico (252-201 Ma)</button>
+            <button class="era-btn" data-ma="155" data-i18n="btnJurassic">Jurásico (201-145 Ma)</button>
+            <button class="era-btn" data-ma="85" data-i18n="btnCretaceous">Cretácico (145-66 Ma)</button>
+            <button class="era-btn" data-ma="66" data-i18n="btnKpg">Impacto K-Pg (66 Ma)</button>
+
+            <div class="slider-container">
+              <div class="slider-header">
+                <span data-i18n="timeDialLabel">Dial Temporal Geológico:</span>
+                <strong id="maReadout" style="color: var(--accent-ochre);">225 Ma</strong>
+              </div>
+              <input type="range" id="maSlider" min="66" max="252" value="225" step="1" />
+            </div>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="telemetry-box">
+              <div class="telemetry-label" data-i18n="telO2">Oxígeno Atmosférico (O₂)</div>
+              <div class="telemetry-val" id="valO2" style="color: var(--accent-emerald);">16.5%</div>
+            </div>
+            <div class="telemetry-box">
+              <div class="telemetry-label" data-i18n="telTemp">Temp. Media Global</div>
+              <div class="telemetry-val" id="valTemp" style="color: var(--accent-terracotta);">+24.5 °C</div>
+            </div>
+            <div class="telemetry-box">
+              <div class="telemetry-label" data-i18n="telBiodiv">Géneros Registrados</div>
+              <div class="telemetry-val" id="valBiodiv" style="color: var(--accent-ochre);">420 gén.</div>
+            </div>
+            <div class="telemetry-box">
+              <div class="telemetry-label" data-i18n="telFlora">Flora Dominante</div>
+              <div class="telemetry-val" id="valFlora" style="font-size: 0.9rem; color: var(--accent-cyan);">Helechos y Coníferas</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjetas de Fauna Dominante (4 por período) -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">🦖 <span data-i18n="faunaHeader">Fauna y Flora Emblemática del Período Seleccionado</span></h3>
+        </div>
+        <div class="fauna-grid" id="faunaGrid"></div>
+      </div>
+
+      <!-- Quiz Módulo 1 -->
+      <div class="quiz-card" id="quiz-mod1"></div>
+    </section>
+
+    <!-- ====================================================================
+         MÓDULO 2: LABORATORIO DE FÓSILES 3D (THREE.JS + ORBITCONTROLS)
+         ==================================================================== -->
+    <section id="mod2" class="module-section">
+      <div class="split-layout">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🦴 <span data-i18n="labHeader">Mesa Osteológica 3D PBR (Three.js)</span></h2>
+            <span class="brand-tag" data-i18n="dragHint">Arrastra: Rotar · Rueda: Zoom · Clic derecho: Desplazar</span>
+          </div>
+
+          <div class="three-viewport" id="threeContainer">
+            <div id="hotspotsOverlay"></div>
+            <div class="specimen-hud" id="specimenHud">FMNH PR 2081 'Sue' · Cráneo: 1.394 m · Longitud total: ~12.3 m</div>
+          </div>
+
+          <div class="controls-row">
+            <button class="action-btn active" data-specimen="trex">1. Tyrannosaurus rex</button>
+            <button class="action-btn" data-specimen="triceratops">2. Triceratops horridus</button>
+            <button class="action-btn" data-specimen="spinosaurus">3. Spinosaurus aegyptiacus</button>
+            <button class="action-btn" data-specimen="stegosaurus">4. Stegosaurus stenops</button>
+            <button class="action-btn" data-specimen="velociraptor">5. Velociraptor mongoliensis</button>
+            <button class="action-btn" data-specimen="patagotitan">6. Patagotitan mayorum</button>
+          </div>
+
+          <div class="controls-row">
+            <button class="action-btn active" id="toggleAutoRotate" data-i18n="btnAutoRotate">🔄 Auto-Rotación: ON</button>
+            <button class="action-btn" id="toggleXray" data-i18n="btnXray">🩻 Escáner Rayos X: OFF</button>
+            <button class="action-btn active" id="toggleGrid" data-i18n="btnScale">📏 Rejilla Métrica (1m): ON</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🔬 <span data-i18n="anatomyTitle">Puntos Anatómicos (Hotspots 3D)</span></h3>
+          </div>
+          <p style="font-size: 0.84rem; color: var(--text-secondary);" data-i18n="anatomySubtitle">
+            Haz clic en los marcadores numerados sobre el fósil 3D para enfocar la cámara e inspeccionar su biomecánica y literatura primaria:
+          </p>
+
+          <div class="hotspot-list" id="hotspotList"></div>
+
+          <div class="inspector-box" id="hotspotInspector">
+            <h4 id="hsTitle" style="color: var(--accent-emerald); margin-bottom: 0.35rem;"></h4>
+            <p id="hsDesc" style="font-size: 0.85rem;"></p>
+            <div class="citation-box" id="hsRef" style="margin-top: 0.6rem;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz Módulo 2 -->
+      <div class="quiz-card" id="quiz-mod2"></div>
+    </section>
+
+    <!-- ====================================================================
+         MÓDULO 3: MAPAMUNDI DE EXCAVACIÓN (LEAFLET.JS + DERIVA CONTINENTAL)
+         ==================================================================== -->
+    <section id="mod3" class="module-section">
+      <div class="split-layout">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🌍 <span data-i18n="mapHeader">Mapamundi de Excavación y Paleogeografía</span></h2>
+            <span class="brand-tag">12 YACIMIENTOS GLOBALES</span>
+          </div>
+
+          <div class="leaflet-wrapper">
+            <div id="leafletMap"></div>
+          </div>
+
+          <div class="controls-row">
+            <button class="action-btn active" data-period-filter="all" data-i18n="filterAll">Todos (12)</button>
+            <button class="action-btn" data-period-filter="triassic" data-i18n="filterTriassic">Triásico</button>
+            <button class="action-btn" data-period-filter="jurassic" data-i18n="filterJurassic">Jurásico</button>
+            <button class="action-btn" data-period-filter="cretaceous" data-i18n="filterCretaceous">Cretácico</button>
+          </div>
+
+          <div class="controls-row">
+            <button class="action-btn active" data-drift="none" data-i18n="driftNone">🌐 Geografía Actual</button>
+            <button class="action-btn" data-drift="pangea" data-i18n="driftPangeaBtn">🗺️ Supercontinente Pangea (220 Ma)</button>
+            <button class="action-btn" data-drift="jurassic" data-i18n="driftJurassicBtn">🗺️ Laurasia / Gondwana (150 Ma)</button>
+            <button class="action-btn" data-drift="cretaceous" data-i18n="driftCretaceousBtn">🗺️ Mares Cretácicos (70 Ma)</button>
+          </div>
+
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#e07a5f;"></span> <span data-i18n="legTriassic">Triásico (252-201 Ma)</span></span>
+            <span class="legend-item"><span class="legend-dot" style="background:#10b981;"></span> <span data-i18n="legJurassic">Jurásico (201-145 Ma)</span></span>
+            <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> <span data-i18n="legCretaceous">Cretácico (145-66 Ma)</span></span>
+          </div>
+
+          <div class="site-chips" id="siteChips"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📍 <span data-i18n="siteSheetTitle">Expediente Estratigráfico del Hallazgo</span></h3>
+          </div>
+
+          <div id="siteDetailPanel">
+            <h4 id="siteSpecies" style="font-size: 1.15rem; font-style: italic; color: var(--accent-ochre);"></h4>
+            <p id="siteLocation" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.5rem;"></p>
+
+            <table class="meta-table">
+              <tr>
+                <td data-i18n="lblCoords">Coordenadas GPS:</td>
+                <td id="siteCoords" style="font-family: var(--font-mono); font-size: 0.78rem;"></td>
+              </tr>
+              <tr>
+                <td data-i18n="lblFormation">Formación y Edad:</td>
+                <td id="siteFormation"></td>
+              </tr>
+              <tr>
+                <td data-i18n="lblLithology">Litología:</td>
+                <td id="siteLithology"></td>
+              </tr>
+              <tr>
+                <td data-i18n="lblTaxa">Taxones Clave:</td>
+                <td id="siteTaxa" style="font-style: italic;"></td>
+              </tr>
+              <tr>
+                <td data-i18n="lblDiscoverers">Descubridores:</td>
+                <td id="siteDiscoverers"></td>
+              </tr>
+              <tr>
+                <td data-i18n="lblMuseum">Repositorio / ID:</td>
+                <td id="siteMuseum"></td>
+              </tr>
+            </table>
+
+            <p id="siteNotes" style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 0.75rem;"></p>
+
+            <div class="citation-box" id="siteCitation"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz Módulo 3 -->
+      <div class="quiz-card" id="quiz-mod3"></div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       BIBLIOGRAFÍA CIENTÍFICA REVISADA POR PARES
+       ====================================================================== -->
+  <section class="bibliography-section" aria-label="Referencias Científicas">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">📚 <span data-i18n="bibHeader">Fuentes Paleontológicas y Bibliografía Primaria Citada</span></h3>
+      </div>
+      <ul class="bib-list">
+        <li>Carballido, J. L., Pol, D., Otero, A., et al. (2017). A new giant titanosaur sheds light on body mass evolution among sauropod dinosaurs. <em>Proceedings of the Royal Society B</em>, 284(1860), 20171219. DOI: 10.1098/rspb.2017.1219</li>
+        <li>Brochu, C. A. (2003). Osteology of <em>Tyrannosaurus rex</em>: insights from a nearly complete skeleton and high-resolution computed tomographic analysis of the skull. <em>Society of Vertebrate Paleontology Memoir</em> 7, 1–138. DOI: 10.2307/3889334</li>
+        <li>Sereno, P. C., Forster, C. A., Rogers, R. R., & Monetta, A. M. (1993). Primitive dinosaur skeleton from Argentina and the early evolution of Dinosauria. <em>Nature</em>, 361(6407), 64–66. DOI: 10.1038/361064a0</li>
+        <li>Chen, P. J., Dong, Z. M., & Zhen, S. N. (1998). An exceptionally well-preserved theropod dinosaur from the Yixian Formation of China. <em>Nature</em>, 391(6663), 147–152. DOI: 10.1038/34356</li>
+        <li>Ibrahim, N., Sereno, P. C., Dal Sasso, C., et al. (2014). Semiaquatic adaptations in a giant predatory dinosaur. <em>Science</em>, 345(6204), 1613–1616. DOI: 10.1126/science.1258750</li>
+        <li>Ortega, F., Escaso, F., & Sanz, J. L. (2010). A bizarre, humped Carcharodontosauria (Theropoda) from the Lower Cretaceous of Spain. <em>Nature</em>, 467(7312), 203–206. DOI: 10.1038/nature09181</li>
+        <li>Díez Díaz, V., Mocho, P., Páramo, A., et al. (2016). A new titanosaur (Dinosauria, Sauropoda) from the Upper Cretaceous of Lo Hueco (Cuenca, Spain). <em>PLoS ONE</em>, 11(8), e0160908. DOI: 10.1371/journal.pone.0160908</li>
+        <li>Osborn, H. F. (1924). Three new Theropoda, <em>Protoceratops</em> zone, central Mongolia. <em>American Museum Novitates</em>, 144, 1–12.</li>
+        <li>Taylor, M. P. (2009). A re-evaluation of <em>Brachiosaurus altithorax</em> Riggs 1903 (Dinosauria, Sauropoda) and its generic separation from <em>Giraffatitan brancai</em> (Janensch 1914). <em>Journal of Vertebrate Paleontology</em>, 29(3), 787–806. DOI: 10.1671/039.029.0309</li>
+        <li>Berner, R. A. (2006). GEOCARBSULF: A combined model for Phanerozoic atmospheric O2 and CO2. <em>Geochimica et Cosmochimica Acta</em>, 70(23), 5653–5664. DOI: 10.1016/j.gca.2005.11.032</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       PIE DE PÁGINA CON LICENCIA AGPL-3.0 Y FIRMA EXACTA
+       ====================================================================== -->
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <span class="license-pill">AGPL-3.0-or-later</span>
+        <span style="margin-left: 0.5rem;" data-i18n="footerNote">Portal Educativo Abierto de Paleontología</span>
+      </div>
+      <div class="signature">
+        <span class="sig-mago">MagoPredator</span> <span class="sig-spain">SPAIN</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       LÓGICA DE LA APLICACIÓN (DATOS, I18N, CHART.JS, THREE.JS, LEAFLET.JS)
+       ====================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* --------------------------------------------------------------------
+         1. DICCIONARIO TRILINGÜE COMPLETO (ES / EN / FR)
+         -------------------------------------------------------------------- */
+      const I18N = {
+        es: {
+          subtitleTag: "MUSEO DIGITAL MESOZOICO",
+          themeLight: "Modo Claro",
+          themeDark: "Modo Oscuro",
+          badgesTitle: "Insignias de Paleontólogo Desbloqueadas:",
+          badge1: "Crononauta Mesozoico",
+          badge2: "Osteólogo 3D",
+          badge3: "Explorador de Yacimientos",
+          mod1Num: "Módulo 01 · Chart.js",
+          mod1Title: "El Cronovisor de Eras",
+          mod2Num: "Módulo 02 · Three.js WebGL",
+          mod2Title: "Laboratorio de Fósiles 3D",
+          mod3Num: "Módulo 03 · Leaflet.js GIS",
+          mod3Title: "Mapamundi de Excavación",
+          chronoHeader: "Simulador Paleoambiental y Biodiversidad (252 – 66 Ma)",
+          btnTriassic: "Triásico (252-201 Ma)",
+          btnJurassic: "Jurásico (201-145 Ma)",
+          btnCretaceous: "Cretácico (145-66 Ma)",
+          btnKpg: "Impacto K-Pg (66 Ma)",
+          timeDialLabel: "Dial Temporal Geológico:",
+          telO2: "Oxígeno Atmosférico (O₂)",
+          telTemp: "Temp. Media Global",
+          telBiodiv: "Géneros Registrados",
+          telFlora: "Flora Dominante",
+          faunaHeader: "Fauna y Flora Emblemática del Período Seleccionado",
+          labHeader: "Mesa Osteológica 3D PBR (Three.js)",
+          dragHint: "Arrastra: Rotar · Rueda: Zoom · Clic derecho: Desplazar",
+          btnAutoRotate: "🔄 Auto-Rotación",
+          btnXray: "🩻 Escáner Rayos X",
+          btnScale: "📏 Rejilla Métrica (1m)",
+          anatomyTitle: "Puntos Anatómicos (Hotspots 3D)",
+          anatomySubtitle: "Haz clic en los marcadores numerados sobre el fósil 3D para enfocar la cámara e inspeccionar su biomecánica y literatura primaria:",
+          mapHeader: "Mapamundi de Excavación y Paleogeografía",
+          filterAll: "Todos (12)",
+          filterTriassic: "Triásico",
+          filterJurassic: "Jurásico",
+          filterCretaceous: "Cretácico",
+          driftNone: "🌐 Geografía Actual",
+          driftPangeaBtn: "🗺️ Supercontinente Pangea (220 Ma)",
+          driftJurassicBtn: "🗺️ Laurasia / Gondwana (150 Ma)",
+          driftCretaceousBtn: "🗺️ Mares Cretácicos (70 Ma)",
+          legTriassic: "Triásico (252-201 Ma)",
+          legJurassic: "Jurásico (201-145 Ma)",
+          legCretaceous: "Cretácico (145-66 Ma)",
+          siteSheetTitle: "Expediente Estratigráfico del Hallazgo",
+          lblCoords: "Coordenadas GPS:",
+          lblFormation: "Formación y Edad:",
+          lblLithology: "Litología:",
+          lblTaxa: "Taxones Clave:",
+          lblDiscoverers: "Descubridores:",
+          lblMuseum: "Repositorio / ID:",
+          bibHeader: "Fuentes Paleontológicas y Bibliografía Primaria Citada",
+          footerNote: "Portal Educativo Abierto de Paleontología",
+          quizTitle: "Desafío de Certificación del Módulo",
+          quizSubmit: "Verificar Respuestas y Desbloquear Insignia",
+          quizSuccess: "¡Insignia desbloqueada! Puntuación perfecta: 3/3.",
+          quizPartial: "Has acertado {score}/3. Revisa las respuestas marcadas en rojo para obtener la insignia.",
+          periodTriassic: "PERÍODO TRIÁSICO",
+          periodJurassic: "PERÍODO JURÁSICO",
+          periodCretaceous: "PERÍODO CRETÁCICO",
+          periodKpg: "EXTINCIÓN MASIVA K-Pg (CHICXULUB)",
+          floraTriassic: "Helechos, Cicadáceas y Coníferas",
+          floraJurassic: "Bosques de Araucarias y Ginkgos",
+          floraCretaceous: "Primeras Angiospermas (Flores)",
+          floraKpg: "Incendios Globales e Invierno de Impacto",
+          dietCarnivore: "Carnívoro",
+          dietHerbivore: "Herbívoro",
+          dietOmnivore: "Omnívoro",
+          dietPiscivore: "Piscívoro / Semiacuático",
+          chartO2: "Oxígeno O₂ (%)",
+          chartTemp: "Temp. Global (°C)",
+          chartBiodiv: "Géneros Fósiles (PBDB)"
+        },
+        en: {
+          subtitleTag: "MESOZOIC DIGITAL MUSEUM",
+          themeLight: "Light Mode",
+          themeDark: "Dark Mode",
+          badgesTitle: "Unlocked Paleontologist Badges:",
+          badge1: "Mesozoic Chrononaut",
+          badge2: "3D Osteologist",
+          badge3: "Excavation Explorer",
+          mod1Num: "Module 01 · Chart.js",
+          mod1Title: "The Era Chronovisor",
+          mod2Num: "Module 02 · Three.js WebGL",
+          mod2Title: "3D Fossil Laboratory",
+          mod3Num: "Module 03 · Leaflet.js GIS",
+          mod3Title: "Excavation World Map",
+          chronoHeader: "Paleoenvironmental & Biodiversity Simulator (252 – 66 Ma)",
+          btnTriassic: "Triassic (252-201 Ma)",
+          btnJurassic: "Jurassic (201-145 Ma)",
+          btnCretaceous: "Cretaceous (145-66 Ma)",
+          btnKpg: "K-Pg Impact (66 Ma)",
+          timeDialLabel: "Geological Time Dial:",
+          telO2: "Atmospheric Oxygen (O₂)",
+          telTemp: "Global Mean Temp.",
+          telBiodiv: "Recorded Genera",
+          telFlora: "Dominant Flora",
+          faunaHeader: "Iconic Fauna & Flora of the Selected Period",
+          labHeader: "3D PBR Osteology Bench (Three.js)",
+          dragHint: "Drag: Rotate · Scroll: Zoom · Right-click: Pan",
+          btnAutoRotate: "🔄 Auto-Rotate",
+          btnXray: "🩻 X-Ray Scan",
+          btnScale: "📏 Metric Grid (1m)",
+          anatomyTitle: "Anatomical Hotspots (3D)",
+          anatomySubtitle: "Click numbered markers on the 3D fossil to focus the camera and inspect biomechanics & primary literature:",
+          mapHeader: "Global Excavation Map & Paleogeography",
+          filterAll: "All (12)",
+          filterTriassic: "Triassic",
+          filterJurassic: "Jurassic",
+          filterCretaceous: "Cretaceous",
+          driftNone: "🌐 Modern Geography",
+          driftPangeaBtn: "🗺️ Pangaea Supercontinent (220 Ma)",
+          driftJurassicBtn: "🗺️ Laurasia / Gondwana (150 Ma)",
+          driftCretaceousBtn: "🗺️ Cretaceous Seas (70 Ma)",
+          legTriassic: "Triassic (252-201 Ma)",
+          legJurassic: "Jurassic (201-145 Ma)",
+          legCretaceous: "Cretaceous (145-66 Ma)",
+          siteSheetTitle: "Stratigraphic Dig Site Dossier",
+          lblCoords: "GPS Coordinates:",
+          lblFormation: "Formation & Age:",
+          lblLithology: "Lithology:",
+          lblTaxa: "Key Taxa:",
+          lblDiscoverers: "Discoverers:",
+          lblMuseum: "Repository / ID:",
+          bibHeader: "Paleontological Sources & Primary Peer-Reviewed Bibliography",
+          footerNote: "Open Educational Paleontology Portal",
+          quizTitle: "Module Certification Challenge",
+          quizSubmit: "Verify Answers & Unlock Badge",
+          quizSuccess: "Badge unlocked! Perfect score: 3/3.",
+          quizPartial: "You scored {score}/3. Review answers highlighted in red to unlock the badge.",
+          periodTriassic: "TRIASSIC PERIOD",
+          periodJurassic: "JURASSIC PERIOD",
+          periodCretaceous: "CRETACEOUS PERIOD",
+          periodKpg: "K-Pg MASS EXTINCTION (CHICXULUB)",
+          floraTriassic: "Ferns, Cycads & Conifers",
+          floraJurassic: "Araucaria & Ginkgo Forests",
+          floraCretaceous: "First Angiosperms (Flowering Plants)",
+          floraKpg: "Global Wildfires & Impact Winter",
+          dietCarnivore: "Carnivore",
+          dietHerbivore: "Herbivore",
+          dietOmnivore: "Omnivore",
+          dietPiscivore: "Piscivore / Semiaquatic",
+          chartO2: "Oxygen O₂ (%)",
+          chartTemp: "Global Temp (°C)",
+          chartBiodiv: "Fossil Genera (PBDB)"
+        },
+        fr: {
+          subtitleTag: "MUSÉE NUMÉRIQUE MÉSOZOÏQUE",
+          themeLight: "Mode Clair",
+          themeDark: "Mode Sombre",
+          badgesTitle: "Badges de Paléontologue Débloqués :",
+          badge1: "Chrononaute Mésozoïque",
+          badge2: "Ostéologue 3D",
+          badge3: "Explorateur de Gisements",
+          mod1Num: "Module 01 · Chart.js",
+          mod1Title: "Le Chronoviseur des Ères",
+          mod2Num: "Module 02 · Three.js WebGL",
+          mod2Title: "Laboratoire de Fossiles 3D",
+          mod3Num: "Module 03 · Leaflet.js SIG",
+          mod3Title: "Mappemonde des Fouilles",
+          chronoHeader: "Simulateur Paléoenvironnemental et Biodiversité (252 – 66 Ma)",
+          btnTriassic: "Trias (252-201 Ma)",
+          btnJurassic: "Jurassique (201-145 Ma)",
+          btnCretaceous: "Crétacé (145-66 Ma)",
+          btnKpg: "Impact K-Pg (66 Ma)",
+          timeDialLabel: "Cadran Temporel Géologique :",
+          telO2: "Oxygène Atmosphérique (O₂)",
+          telTemp: "Temp. Moyenne Globale",
+          telBiodiv: "Genres Enregistrés",
+          telFlora: "Flore Dominante",
+          faunaHeader: "Faune et Flore Emblématiques de la Période",
+          labHeader: "Table Ostéologique 3D PBR (Three.js)",
+          dragHint: "Glisser : Pivoter · Molette : Zoom · Clic droit : Déplacer",
+          btnAutoRotate: "🔄 Auto-Rotation",
+          btnXray: "🩻 Scanner Rayons X",
+          btnScale: "📏 Grille Métrique (1m)",
+          anatomyTitle: "Points Anatomiques (Hotspots 3D)",
+          anatomySubtitle: "Cliquez sur les repères numérotés du fossile 3D pour centrer la caméra et explorer la biomécanique :",
+          mapHeader: "Mappemonde des Fouilles et Paléogéographie",
+          filterAll: "Tous (12)",
+          filterTriassic: "Trias",
+          filterJurassic: "Jurassique",
+          filterCretaceous: "Crétacé",
+          driftNone: "🌐 Géographie Actuelle",
+          driftPangeaBtn: "🗺️ Supercontinent Pangée (220 Ma)",
+          driftJurassicBtn: "🗺️ Laurasie / Gondwana (150 Ma)",
+          driftCretaceousBtn: "🗺️ Mers Crétacées (70 Ma)",
+          legTriassic: "Trias (252-201 Ma)",
+          legJurassic: "Jurassique (201-145 Ma)",
+          legCretaceous: "Crétacé (145-66 Ma)",
+          siteSheetTitle: "Dossier Stratigraphique du Gisement",
+          lblCoords: "Coordonnées GPS :",
+          lblFormation: "Formation et Âge :",
+          lblLithology: "Lithologie :",
+          lblTaxa: "Taxons Clés :",
+          lblDiscoverers: "Découvreurs :",
+          lblMuseum: "Musée / Catalogue :",
+          bibHeader: "Sources Paléontologiques et Bibliographie Primaire Citée",
+          footerNote: "Portail Éducatif Ouvert de Paléontologie",
+          quizTitle: "Défi de Certification du Module",
+          quizSubmit: "Vérifier et Débloquer le Badge",
+          quizSuccess: "Badge débloqué ! Score parfait : 3/3.",
+          quizPartial: "Score : {score}/3. Révisez les réponses en rouge pour débloquer le badge.",
+          periodTriassic: "PÉRIODE DU TRIAS",
+          periodJurassic: "PÉRIODE DU JURASSIQUE",
+          periodCretaceous: "PÉRIODE DU CRÉTACÉ",
+          periodKpg: "EXTINCTION K-Pg (CHICXULUB)",
+          floraTriassic: "Fougères, Cycadées et Conifères",
+          floraJurassic: "Forêts d'Araucarias et Ginkgos",
+          floraCretaceous: "Premières Angiospermes (Fleurs)",
+          floraKpg: "Incendies Globaux et Hiver d'Impact",
+          dietCarnivore: "Carnivore",
+          dietHerbivore: "Herbivore",
+          dietOmnivore: "Omnivore",
+          dietPiscivore: "Piscivore / Semi-aquatique",
+          chartO2: "Oxygène O₂ (%)",
+          chartTemp: "Temp. Globale (°C)",
+          chartBiodiv: "Genres Fossiles (PBDB)"
+        }
+      };
+
+      /* --------------------------------------------------------------------
+         2. BASE DE DATOS DE FAUNA MESOZOICA (4 ESPECIES POR PERÍODO = 12)
+            CON DIMENSIONES REALES VERIFICADAS
+         -------------------------------------------------------------------- */
+      const FAUNA_DB = [
+        // TRIÁSICO (4)
+        {
+          name: "Eoraptor lunensis",
+          period: "triassic",
+          age: "231.4 Ma (Carniano)",
+          length: "1.0 – 1.2 m",
+          mass: "~10 kg",
+          dietKey: "dietOmnivore",
+          ref: "Sereno et al., 1993, Nature",
+          desc: {
+            es: "Saurisquio basal de Ischigualasto (~1 m de longitud, ~10 kg) con dentición heterodonta que ilustra la radiación inicial de los dinosaurios.",
+            en: "Basal saurischian from Ischigualasto (~1 m long, ~10 kg) with heterodont dentition illustrating early dinosaur radiation.",
+            fr: "Saurischien basal d'Ischigualasto (~1 m de long, ~10 kg) à dentition hétérodonte illustrant l'origine des dinosaures."
+          }
+        },
+        {
+          name: "Herrerasaurus ischigualastensis",
+          period: "triassic",
+          age: "231.4 Ma (Carniano)",
+          length: "~4.5 – 6.0 m",
+          mass: "~210 – 350 kg",
+          dietKey: "dietCarnivore",
+          ref: "Reig, 1963; Sereno & Novas, 1992",
+          desc: {
+            es: "Depredador temprano de Ischigualasto (cráneo de ~56 cm, longitud de ~4.5–6 m) con articulación intramandibular flexible.",
+            en: "Early Ischigualasto predator (~56 cm skull, ~4.5–6 m long) featuring a flexible intramandibular joint.",
+            fr: "Prédateur précoce d'Ischigualasto (crâne ~56 cm, ~4,5–6 m) doté d'une articulation intramandibulaire souple."
+          }
+        },
+        {
+          name: "Plateosaurus engelhardti",
+          period: "triassic",
+          age: "214 – 204 Ma (Noriano)",
+          length: "6.0 – 10.0 m",
+          mass: "600 – 4,000 kg",
+          dietKey: "dietHerbivore",
+          ref: "Meyer, 1837; Sander & Klein, 2005",
+          desc: {
+            es: "Sauropodomorfo basal europeo con notable plasticidad ontogénica (adultos entre 6 y 10 m y ~0.6–4 t según crecimiento).",
+            en: "Basal European sauropodomorph showing strong developmental plasticity (adults ~6–10 m and ~0.6–4 t).",
+            fr: "Sauropodomorphe européen basal à forte plasticité de croissance (adultes ~6–10 m et ~0,6–4 t)."
+          }
+        },
+        {
+          name: "Coelophysis bauri",
+          period: "triassic",
+          age: "215 – 203 Ma (Noriano)",
+          length: "~3.0 m",
+          mass: "~15 – 20 kg",
+          dietKey: "dietCarnivore",
+          ref: "Cope, 1889; Colbert, 1989 (Ghost Ranch)",
+          desc: {
+            es: "Terópodo celofisoideo grácil de ~3 m y ~15–20 kg con huesos neumáticos huecos hallado en lechos óseos de Ghost Ranch.",
+            en: "Gracile ~3 m, ~15–20 kg coelophysoid theropod with hollow pneumatic bones from Ghost Ranch bonebeds.",
+            fr: "Théropode cœlophysoïde gracile (~3 m, ~15–20 kg) aux os pneumatiques creux découvert à Ghost Ranch."
+          }
+        },
+        // JURÁSICO (4)
+        {
+          name: "Allosaurus fragilis",
+          period: "jurassic",
+          age: "155 – 145 Ma (Kimmeridgiano)",
+          length: "~8.5 – 9.7 m",
+          mass: "~1,500 – 2,300 kg",
+          dietKey: "dietCarnivore",
+          ref: "Marsh, 1877; Madsen, 1976 (Morrison Fm.)",
+          desc: {
+            es: "Depredador ápice de la Formación Morrison (~8.5–9.7 m, cráneo ~85 cm) con crestas lacrimales y garras manuales robustas.",
+            en: "Apex Morrison predator (~8.5–9.7 m long, ~85 cm skull) with lacrimal crests and large manual claws.",
+            fr: "Prédateur apical de Morrison (~8,5–9,7 m, crâne ~85 cm) à crêtes lacrymales et puissantes griffes."
+          }
+        },
+        {
+          name: "Stegosaurus stenops",
+          period: "jurassic",
+          age: "155 – 150 Ma (Kimmeridgiano)",
+          length: "~7.5 – 9.0 m",
+          mass: "~5,000 – 7,000 kg",
+          dietKey: "dietHerbivore",
+          ref: "Marsh, 1887; Maidment et al., 2015",
+          desc: {
+            es: "Tireóforo de ~7.5–9 m con 17 placas dérmicas alternas y cuatro púas caudales ('thagomizer') de hasta ~60–90 cm.",
+            en: "Thyreophoran (~7.5–9 m) with 17 alternating dermal plates and four defensive tail spikes ('thagomizer') up to ~60–90 cm.",
+            fr: "Thyréophore (~7,5–9 m) à 17 plaques dermiques alternées et quatre pointes caudales ('thagomizer') jusqu'à ~60–90 cm."
+          }
+        },
+        {
+          name: "Giraffatitan brancai",
+          period: "jurassic",
+          age: "150 Ma (Kimmeridgiano)",
+          length: "~21.8 – 26.0 m",
+          mass: "~23,000 – 39,500 kg",
+          dietKey: "dietHerbivore",
+          ref: "Janensch, 1914; Taylor, 2009, JVP",
+          desc: {
+            es: "Saurópodo braquiosáurido de Tendaguru (Tanzania, húmero de ~2.04–2.13 m) con extremidades anteriores más largas que las posteriores.",
+            en: "Brachiosaurid sauropod from Tendaguru, Tanzania (~2.04–2.13 m humerus) with forelimbs longer than hindlimbs.",
+            fr: "Sauropode brachiosauridé de Tendaguru (Tanzanie, humérus ~2,04–2,13 m) aux membres antérieurs plus longs."
+          }
+        },
+        {
+          name: "Archaeopteryx lithographica",
+          period: "jurassic",
+          age: "150 Ma (Titoniano)",
+          length: "~0.5 m",
+          mass: "~0.8 – 1.0 kg",
+          dietKey: "dietCarnivore",
+          ref: "Meyer, 1861; Wellnhofer, 2009 (Solnhofen)",
+          desc: {
+            es: "Aviala basal de Solnhofen (~0.5 m de largo, ~0.8–1 kg) con plumas asimétricas de vuelo, dientes y larga cola ósea.",
+            en: "Basal avialan from Solnhofen (~0.5 m long, ~0.8–1 kg) combining asymmetrical flight feathers, teeth, and bony tail.",
+            fr: "Avialien basal de Solnhofen (~0,5 m, ~0,8–1 kg) associant plumes asymétriques, dents et longue queue osseuse."
+          }
+        },
+        // CRETÁCICO (4)
+        {
+          name: "Tyrannosaurus rex",
+          period: "cretaceous",
+          age: "68 – 66 Ma (Maastrichtiano)",
+          length: "~12.3 m (FMNH PR 2081)",
+          mass: "~7,000 – 9,100 kg",
+          dietKey: "dietCarnivore",
+          ref: "Osborn, 1905; Brochu, 2003, JVP Memoir",
+          desc: {
+            es: "Terópodo tiranosáurido ('Sue', FMNH PR 2081: cráneo de 1.394 m, longitud ~12.3 m) con mordida de ~35,000–57,000 N.",
+            en: "Tyrannosaurid theropod ('Sue', FMNH PR 2081: 1.394 m skull, ~12.3 m long) with bite force ~35,000–57,000 N.",
+            fr: "Théropode tyrannosauridé ('Sue', FMNH PR 2081 : crâne 1,394 m, ~12,3 m) à morsure de ~35 000–57 000 N."
+          }
+        },
+        {
+          name: "Patagotitan mayorum",
+          period: "cretaceous",
+          age: "101.6 Ma (Albiano)",
+          length: "~31.0 – 37.0 m",
+          mass: "~50,000 – 69,000 kg",
+          dietKey: "dietHerbivore",
+          ref: "Carballido et al., 2017, Proc. R. Soc. B",
+          desc: {
+            es: "Titanosaurio de Chubut (fémur de ~2.38–2.40 m, longitud estimada ~31–37 m y masa ~50–69 toneladas).",
+            en: "Chubut titanosaur (~2.38–2.40 m femur, estimated ~31–37 m long and ~50–69 metric tons).",
+            fr: "Titanosaure de Chubut (fémur ~2,38–2,40 m, longueur estimée ~31–37 m et masse ~50–69 tonnes)."
+          }
+        },
+        {
+          name: "Spinosaurus aegyptiacus",
+          period: "cretaceous",
+          age: "99 – 93.5 Ma (Cenomaniano)",
+          length: "~14.0 – 15.0 m",
+          mass: "~6,500 – 7,400 kg",
+          dietKey: "dietPiscivore",
+          ref: "Stromer, 1915; Ibrahim et al., 2014, 2020",
+          desc: {
+            es: "Espinosaúrido norteafricano (~14–15 m, espinas neurales dorsales de ~1.5–1.65 m) adaptado a la piscivoría.",
+            en: "North African spinosaurid (~14–15 m long, dorsal neural spines ~1.5–1.65 m tall) adapted for piscivory.",
+            fr: "Spinosauridé nord-africain (~14–15 m, épines neurales dorsales de ~1,5–1,65 m) adapté à la piscivorie."
+          }
+        },
+        {
+          name: "Concavenator corcovatus",
+          period: "cretaceous",
+          age: "125 Ma (Barremiano)",
+          length: "~5.5 – 6.0 m",
+          mass: "~400 – 500 kg",
+          dietKey: "dietCarnivore",
+          ref: "Ortega, Escaso & Sanz, 2010, Nature",
+          desc: {
+            es: "Carcarodontosáurido de Las Hoyas (~5.5–6 m) con vértebras lumbares altas formando una joroba y papilas ulnares.",
+            en: "Las Hoyas carcharodontosaurid (~5.5–6 m) with tall lumbar neural spines forming a hump and ulnar quill knobs.",
+            fr: "Carcharodontosauridé de Las Hoyas (~5,5–6 m) à hautes épines lombaires formant une bosse et papilles ulnaires."
+          }
+        }
+      ];
+
+      /* --------------------------------------------------------------------
+         3. ESPECÍMENES 3D ESCULPIDOS EN THREE.JS (6 MODELOS ANATÓMICOS)
+            CON MEDIDAS REALES VERIFICADAS Y GEOMETRÍA ESCULPIDA
+            (LatheGeometry, ExtrudeGeometry, TubeGeometry y BufferGeometry)
+         -------------------------------------------------------------------- */
+      const SPECIMENS_CATALOG = {
+        trex: {
+          hud: "FMNH PR 2081 'Sue' · Cráneo real: 1.394 m · Longitud total: ~12.3 m · Hell Creek Fm. (67 Ma)",
+          hotspots: [
+            {
+              pos: [0.48, 0.36, 0.42],
+              camPos: [1.85, 1.05, 2.25],
+              title: {
+                es: "1. Fenestra Temporal Lateral (Cráneo: 1.394 m)",
+                en: "1. Lateral Temporal Fenestra (Skull: 1.394 m)",
+                fr: "1. Fenêtre Temporale Latérale (Crâne : 1,394 m)"
+              },
+              desc: {
+                es: "En FMNH PR 2081 ('Sue') el cráneo mide 1.394 m de longitud. La fenestra temporal lateral aligera la estructura y aloja fibras musculares aductoras de gran sección.",
+                en: "In FMNH PR 2081 ('Sue') the skull measures 1.394 m in length. The lateral temporal fenestra lightens bone mass and anchors massive jaw adductor musculature.",
+                fr: "Chez FMNH PR 2081 ('Sue'), le crâne mesure 1,394 m de long. La fenêtre temporale latérale allège l'os et ancre d'imposants muscles adducteurs."
+              },
+              ref: "Brochu, C. A. (2003). SVP Memoir 7, 1–138. DOI: 10.2307/3889334"
+            },
+            {
+              pos: [-0.22, 0.34, 0.38],
+              camPos: [-1.45, 0.9, 2.2],
+              title: {
+                es: "2. Órbita Ocular y Arco Postorbital",
+                en: "2. Eye Orbit & Postorbital Bar",
+                fr: "2. Orbite Oculaire et Barre Post-Orbitaire"
+              },
+              desc: {
+                es: "Órbita con escotadura postorbital que otorga visión binocular amplia (~55°) y distribuye las cargas compresivas generadas durante la mordida.",
+                en: "Orbit with postorbital constriction providing broad binocular overlap (~55°) and dissipating compressive bite stresses.",
+                fr: "Orbite à constriction post-orbitaire offrant une vision binoculaire (~55°) et répartissant les contraintes de morsure."
+              },
+              ref: "Stevens, K. A. (2006). Journal of Vertebrate Paleontology, 26(2), 321–333."
+            },
+            {
+              pos: [-0.95, 0.08, 0.22],
+              camPos: [-2.15, 0.35, 1.75],
+              title: {
+                es: "3. Dentición Zifodonta Robusta (Corona ~15–20 cm)",
+                en: "3. Robust Ziphodont Dentition (~15–20 cm Crown)",
+                fr: "3. Dentition Ziphodonte Robuste (Couronne ~15–20 cm)"
+              },
+              desc: {
+                es: "Dientes gruesos de sección elíptica con carenas aserradas; las coronas alcanzan ~15–20 cm (hasta ~30 cm con raíz) para resistir cargas de punción ósea.",
+                en: "Thick elliptical-section teeth with serrated carinae; crowns reach ~15–20 cm (up to ~30 cm total with root) to withstand bone-puncturing loads.",
+                fr: "Dents épaisses à section elliptique et carènes dentelées ; couronnes atteignant ~15–20 cm (~30 cm avec racine)."
+              },
+              ref: "Gignac, P. M., & Erickson, G. M. (2017). Scientific Reports, 7, 1512."
+            }
+          ]
+        },
+        triceratops: {
+          hud: "Cráneos ceratópsidos: ~2.0–2.5 m · Cuernos supraorbitales: ~1.0 m · Longitud total: ~8–9 m · Lance/Hell Creek",
+          hotspots: [
+            {
+              pos: [0.78, 0.62, 0.35],
+              camPos: [2.1, 1.6, 2.2],
+              title: {
+                es: "1. Gola Parieto-Escamosa con Epoccipitales",
+                en: "1. Parietosquamosal Frill with Epoccipitals",
+                fr: "1. Collerette Pariéto-Squameuse à Époccipitaux"
+              },
+              desc: {
+                es: "Gola ósea maciza bordeada por epoccipitales festoneados que protege el cuello y actúa como superficie de exhibición y termorregulación.",
+                en: "Solid bony frill rimmed by scalloped epoccipitals that shields the neck and functions in display and thermoregulation.",
+                fr: "Collerette osseuse pleine bordée d'époccipitaux festonnés protégeant le cou et servant à la parade et la thermorégulation."
+              },
+              ref: "Scannella, J. B., & Horner, J. R. (2010). J. Vertebr. Paleontol., 30(4), 1157–1177."
+            },
+            {
+              pos: [-0.62, 0.68, 0.34],
+              camPos: [-1.95, 1.35, 1.95],
+              title: {
+                es: "2. Cuernos Supraorbitales Curvos (~1.0 m)",
+                en: "2. Curved Supraorbital Brow Horns (~1.0 m)",
+                fr: "2. Cornes Supra-Orbitaires Courbées (~1,0 m)"
+              },
+              desc: {
+                es: "Par de cuernos frontales/postorbitales de ~1.0 m de longitud recubiertos de queratina, con remodelación ósea vinculada a combates.",
+                en: "Pair of ~1.0 m brow horns covered in a keratin sheath, showing bone remodeling associated with combat behavior.",
+                fr: "Paire de cornes frontales d'environ 1,0 m gainées de kératine, présentant un remodelage osseux lié aux combats."
+              },
+              ref: "Farke, A. A., Wolff, E. D., & Tanke, D. H. (2009). PLoS ONE, 4(1), e4252."
+            },
+            {
+              pos: [-1.18, 0.02, 0.0],
+              camPos: [-2.3, 0.25, 1.55],
+              title: {
+                es: "3. Pico Rostral y Cuerno Nasal",
+                en: "3. Rostral Beak & Nasal Horn",
+                fr: "3. Bec Rostral et Corne Nasale"
+              },
+              desc: {
+                es: "Hueso rostral en gancho cortante acompañado por un cuerno nasal corto para arrancar y procesar vegetación fibrosa.",
+                en: "Hooked rostral bone paired with a short nasal horn adapted for cropping and processing fibrous vegetation.",
+                fr: "Os rostral en crochet associé à une courte corne nasale pour arracher et cisailler la végétation fibreuse."
+              },
+              ref: "Erickson, G. M., et al. (2015). Science Advances, 1(5), e1500055."
+            }
+          ]
+        },
+        spinosaurus: {
+          hud: "Espinas neurales dorsales: ~1.5–1.65 m · Longitud total estimada: ~14–15 m · Kem Kem Beds (99–93.5 Ma)",
+          hotspots: [
+            {
+              pos: [0.22, 1.05, 0.0],
+              camPos: [1.55, 1.85, 2.35],
+              title: {
+                es: "1. Vela de Espinas Neurales (~1.5–1.65 m)",
+                en: "1. Neural Spine Sail (~1.5–1.65 m)",
+                fr: "1. Voile d'Épines Neurales (~1,5–1,65 m)"
+              },
+              desc: {
+                es: "Espinas neurales dorsales alargadas (hasta ~1.5–1.65 m) con perfil en abanico que formaban una vela dorsal de exhibición y termorregulación.",
+                en: "Elongated dorsal neural spines (up to ~1.5–1.65 m) with a fan-like profile forming a dorsal sail for display and thermoregulation.",
+                fr: "Épines neurales dorsales allongées (jusqu'à ~1,5–1,65 m) formant une voile dorsale de parade et de thermorégulation."
+              },
+              ref: "Ibrahim, N., et al. (2014). Science, 345(6204), 1613–1616. DOI: 10.1126/science.1258750"
+            },
+            {
+              pos: [-1.18, 0.14, 0.12],
+              camPos: [-2.3, 0.45, 1.75],
+              title: {
+                es: "2. Hocico Estrecho y Roseta Terminal",
+                en: "2. Narrow Snout & Terminal Rosette",
+                fr: "2. Museau Étroit et Rosette Terminale"
+              },
+              desc: {
+                es: "Premaxila y maxila alargadas y estrechas con expansión terminal en roseta para capturar peces ágiles en canales fluviales.",
+                en: "Elongated, slender premaxilla and maxilla with a terminal rosette expansion suited to catching agile fish in river channels.",
+                fr: "Prémaxillaire et maxillaire allongés et étroits à expansion terminale en rosette adaptés à la capture de poissons."
+              },
+              ref: "Dal Sasso, C., et al. (2005). J. Vertebr. Paleontol., 25(4), 888–896."
+            },
+            {
+              pos: [-0.82, 0.02, 0.12],
+              camPos: [-1.75, 0.3, 1.85],
+              title: {
+                es: "3. Dientes Cónicos de Sección Circular",
+                en: "3. Circular-Section Conical Teeth",
+                fr: "3. Dents Coniques à Section Circulaire"
+              },
+              desc: {
+                es: "Dientes cónicos rectos o ligeramente curvados sin bordes aserrados prominentes, eficaces para sujetar presas resbaladizas.",
+                en: "Straight or gently curved conical teeth lacking prominent serrations, effective at gripping slippery aquatic prey.",
+                fr: "Dents coniques droites ou légèrement courbées sans dentelures marquées, efficaces pour retenir des proies glissantes."
+              },
+              ref: "Amiot, R., et al. (2010). Geology, 38(2), 139–142."
+            }
+          ]
+        },
+        stegosaurus: {
+          hud: "Longitud total: ~7.5–9.0 m · Púas caudales (thagomizer): ~60–90 cm · Morrison Fm. (155–150 Ma)",
+          hotspots: [
+            {
+              pos: [-0.15, 0.92, 0.16],
+              camPos: [0.35, 1.7, 2.35],
+              title: {
+                es: "1. Placas Dérmicas Alternas",
+                en: "1. Alternating Dermal Plates",
+                fr: "1. Plaques Dermiques Alternées"
+              },
+              desc: {
+                es: "Osteodermos asimétricos dispuestos en dos hileras alternas a lo largo del dorso, con surcos vasculares para intercambio térmico y exhibición.",
+                en: "Asymmetrical osteoderms arranged in two alternating dorsal rows, bearing vascular grooves for thermal exchange and display.",
+                fr: "Ostéodermes asymétriques en deux rangées dorsales alternées, parcourus de sillons vasculaires."
+              },
+              ref: "Farlow, J. O., Hayashi, S., & Tattersall, G. J. (2010). Swiss J. Geosci., 103, 173–185."
+            },
+            {
+              pos: [1.18, 0.35, 0.32],
+              camPos: [2.35, 0.85, 1.8],
+              title: {
+                es: "2. Thagomizer Caudal (~60–90 cm)",
+                en: "2. Caudal Thagomizer (~60–90 cm)",
+                fr: "2. Thagomizer Caudal (~60–90 cm)"
+              },
+              desc: {
+                es: "Dos pares de púas óseas (~60–90 cm) en el extremo de la cola flexible, empleadas como arma defensiva contra grandes terópodos.",
+                en: "Two pairs of bony tail spikes (~60–90 cm) near the tip of a flexible tail, used defensively against large theropods.",
+                fr: "Deux paires de pointes osseuses (~60–90 cm) à l'extrémité de la queue, utilisées pour la défense contre les théropodes."
+              },
+              ref: "McWhinney, L. A., et al. (2001). The Armored Dinosaurs, 141–156."
+            },
+            {
+              pos: [0.0, 0.24, 0.0],
+              camPos: [1.25, 0.7, 2.15],
+              title: {
+                es: "3. Columna Vertebral Dorsal y Caudal",
+                en: "3. Dorsal & Caudal Vertebral Column",
+                fr: "3. Colonne Vertébrale Dorsale et Caudale"
+              },
+              desc: {
+                es: "Vértebras dorsales de arcos neurales elevados y cola articulada con tendones osificados que permitían movimientos laterales rápidos.",
+                en: "Dorsal vertebrae with tall neural arches and an articulated tail reinforced by ossified tendons for rapid lateral swings.",
+                fr: "Vertèbres dorsales à hauts arcs neuraux et queue articulée renforcée de tendons ossifiés."
+              },
+              ref: "Maidment, S. C., Brassey, C., & Barrett, P. M. (2015). PLoS ONE, 10(11), e0143507."
+            }
+          ]
+        },
+        velociraptor: {
+          hud: "Garra pedal II (núcleo óseo): ~6.5 cm (~8–9 cm con queratina) · Djadochta Fm., Mongolia (75–71 Ma)",
+          hotspots: [
+            {
+              pos: [0.85, 0.42, 0.0],
+              camPos: [1.85, 0.95, 1.85],
+              title: {
+                es: "1. Falange Ungual II Curvada (~6.5 cm)",
+                en: "1. Curved Ungual Phalanx II (~6.5 cm)",
+                fr: "1. Phalange Unguéale II Courbée (~6,5 cm)"
+              },
+              desc: {
+                es: "Garra falciforme del segundo dedo del pie (~6.5 cm de núcleo óseo; ~8–9 cm con vaina queratinosa) articulada para sujeción y punción.",
+                en: "Sickle-shaped second pedal claw (~6.5 cm bony core; ~8–9 cm with keratin sheath) articulated for gripping and puncturing prey.",
+                fr: "Griffe falciforme du deuxième orteil (~6,5 cm d'os ; ~8–9 cm avec gaine de kératine) articulée pour maintenir les proies."
+              },
+              ref: "Fowler, D. W., et al. (2011). PLoS ONE, 6(12), e28964."
+            },
+            {
+              pos: [-0.72, -0.34, 0.0],
+              camPos: [-1.75, -0.25, 1.9],
+              title: {
+                es: "2. Tubérculo Flexor Ventral",
+                en: "2. Ventral Flexor Tubercle",
+                fr: "2. Tubercule Fléchisseur Ventral"
+              },
+              desc: {
+                es: "Apófisis proximal ventral que incrementaba el brazo de palanca del tendón flexor digital para clavar la garra con precisión.",
+                en: "Proximal ventral process increasing the moment arm of the digital flexor tendon to drive the claw into prey.",
+                fr: "Processus ventral proximal augmentant le bras de levier du tendon fléchisseur pour ancrer la griffe."
+              },
+              ref: "Manning, P. L., et al. (2006). Biology Letters, 2(1), 110–112."
+            },
+            {
+              pos: [0.05, 0.14, 0.08],
+              camPos: [0.45, 0.45, 2.0],
+              title: {
+                es: "3. Quilla Lateral y Surco Neurovascular",
+                en: "3. Lateral Ridge & Neurovascular Groove",
+                fr: "3. Carène Latérale et Sillon Neurovasculaire"
+              },
+              desc: {
+                es: "Cresta lateral y surco que irrigaban la vaina córnea comprimida lateralmente, reforzando la resistencia a la flexión lateral.",
+                en: "Lateral ridge and groove supplying the laterally compressed keratin sheath, increasing resistance to bending.",
+                fr: "Crête et sillon latéraux irriguant la gaine cornée comprimée latéralement et renforçant la résistance."
+              },
+              ref: "Osborn, H. F. (1924). American Museum Novitates, 144, 1–12."
+            }
+          ]
+        },
+        patagotitan: {
+          hud: "MPEF-PV 3400 · Fémur real: ~2.38–2.40 m · Longitud estimada: ~31–37 m · Cerro Barcino Fm. (101.6 Ma)",
+          hotspots: [
+            {
+              pos: [0.0, 0.0, 0.14],
+              camPos: [1.55, 0.35, 2.35],
+              title: {
+                es: "1. Diáfisis Femoral Columnar (~2.38–2.40 m)",
+                en: "1. Columnar Femoral Shaft (~2.38–2.40 m)",
+                fr: "1. Diaphyse Fémorale Columnaire (~2,38–2,40 m)"
+              },
+              desc: {
+                es: "Fémur de ~2.38–2.40 m de longitud con diáfisis robusta de sección elíptica mediolateral para soportar ~50–69 toneladas.",
+                en: "Femur ~2.38–2.40 m long with a robust mediolaterally elliptical shaft engineered to carry ~50–69 metric tons.",
+                fr: "Fémur de ~2,38–2,40 m à diaphyse robuste de section elliptique conçu pour supporter ~50–69 tonnes."
+              },
+              ref: "Carballido, J. L., et al. (2017). Proc. R. Soc. B, 284(1860), 20171219. DOI: 10.1098/rspb.2017.1219"
+            },
+            {
+              pos: [-0.24, 0.22, 0.12],
+              camPos: [-1.45, 0.65, 2.05],
+              title: {
+                es: "2. Cuarto Trocánter y Cresta Lateral",
+                en: "2. Fourth Trochanter & Lateral Ridge",
+                fr: "2. Quatrième Trochanter et Crête Latérale"
+              },
+              desc: {
+                es: "Relieve muscular caudal y lateral del fémur donde se insertaba la musculatura propulsora de la extremidad posterior.",
+                en: "Caudal and lateral femoral muscle scars anchoring the hindlimb propulsive musculature.",
+                fr: "Reliefs musculaires caudal et latéral du fémur ancrant la musculature propulsive du membre postérieur."
+              },
+              ref: "Otero, A., & Vizcaíno, S. F. (2008). Ameghiniana, 45(2), 333–348."
+            },
+            {
+              pos: [0.0, -0.92, 0.18],
+              camPos: [1.25, -1.05, 2.05],
+              title: {
+                es: "3. Cóndilos Distales Tibio-Fibulares",
+                en: "3. Distal Tibio-Fibular Condyles",
+                fr: "3. Condyles Distaux Tibio-Fibulaires"
+              },
+              desc: {
+                es: "Cóndilos distales expandidos mediolateralmente que transmitían las cargas gravitatorias de forma uniforme hacia la tibia y el peroné.",
+                en: "Mediolaterally expanded distal condyles transferring gravitational loads evenly onto the tibia and fibula.",
+                fr: "Condyles distaux élargis transmettant uniformément les charges au tibia et à la fibula."
+              },
+              ref: "Bonnan, M. F., et al. (2013). PLoS ONE, 8(10), e75216."
+            }
+          ]
+        }
+      };
+
+      /* --------------------------------------------------------------------
+         4. BASE DE DATOS DE 12 YACIMIENTOS PALEONTOLÓGICOS MUNDIALES (LEAFLET)
+         -------------------------------------------------------------------- */
+      const DIG_SITES = [
+        {
+          id: "laflecha",
+          name: "La Flecha (Chubut)",
+          country: { es: "Argentina", en: "Argentina", fr: "Argentine" },
+          period: "cretaceous",
+          lat: -43.52, lon: -69.18,
+          formation: "Fm. Cerro Barcino · 101.6 Ma (Albiano)",
+          lithology: { es: "Tobas fluviales y areniscas volcaniclásticas", en: "Fluvial tuffs and volcaniclastic sandstones", fr: "Tufs fluviatiles et grès volcaniclastiques" },
+          taxa: "Patagotitan mayorum",
+          discoverers: "Aurelio Hernández; J. Carballido & D. Pol (2014)",
+          museum: "Museo Paleontológico Egidio Feruglio (MPEF-PV 3400)",
+          notes: {
+            es: "Yacimiento patagónico con más de 150 elementos óseos de al menos seis individuos de Patagotitan mayorum (fémur ~2.38–2.40 m).",
+            en: "Patagonian quarry with >150 skeletal elements from at least six Patagotitan mayorum individuals (~2.38–2.40 m femur).",
+            fr: "Gisement patagonien livrant >150 os d'au moins six Patagotitan mayorum (fémur ~2,38–2,40 m)."
+          },
+          citation: "Carballido, J. L., Pol, D., Otero, A., et al. (2017). Proc. R. Soc. B, 284, 20171219. DOI: 10.1098/rspb.2017.1219"
+        },
+        {
+          id: "hellcreek",
+          name: "Hell Creek (Montana)",
+          country: { es: "EE.UU.", en: "USA", fr: "États-Unis" },
+          period: "cretaceous",
+          lat: 47.55, lon: -106.45,
+          formation: "Fm. Hell Creek · 67 – 66 Ma (Maastrichtiano)",
+          lithology: { es: "Lutitas de llanura de inundación y areniscas de canal", en: "Floodplain mudstones and channel sandstones", fr: "Argilites de plaine d'inondation et grès fluviatiles" },
+          taxa: "Tyrannosaurus rex ('Sue'), Triceratops horridus, Edmontosaurus",
+          discoverers: "Barnum Brown (1902); Sue Hendrickson (1990)",
+          museum: "Field Museum of Natural History (FMNH PR 2081)",
+          notes: {
+            es: "Registro continental clave del Maastrichtiano superior; 'Sue' (FMNH PR 2081) conserva un cráneo de 1.394 m y ~12.3 m de longitud.",
+            en: "Key upper Maastrichtian terrestrial record; 'Sue' (FMNH PR 2081) preserves a 1.394 m skull and ~12.3 m total length.",
+            fr: "Archive continentale clé du Maastrichtien supérieur ; 'Sue' (FMNH PR 2081) conserve un crâne de 1,394 m (~12,3 m)."
+          },
+          citation: "Brochu, C. A. (2003). Society of Vertebrate Paleontology Memoir 7, 1–138. DOI: 10.2307/3889334"
+        },
+        {
+          id: "ischigualasto",
+          name: "Ischigualasto (San Juan)",
+          country: { es: "Argentina", en: "Argentina", fr: "Argentine" },
+          period: "triassic",
+          lat: -30.16, lon: -67.84,
+          formation: "Fm. Ischigualasto · 231.4 Ma (Carniano)",
+          lithology: { es: "Areniscas fluviales, limolitas y niveles de ceniza volcánica", en: "Fluvial sandstones, siltstones, and volcanic ash beds", fr: "Grès fluviatiles, siltites et niveaux de cendres volcaniques" },
+          taxa: "Eoraptor lunensis, Herrerasaurus ischigualastensis, Panphagia",
+          discoverers: "O. Reig (1963); R. Martínez & P. Sereno (1991)",
+          museum: "Instituto y Museo de Ciencias Naturales, UNSJ (PVSJ 512)",
+          notes: {
+            es: "Secuencia triásica datada radiométricamente en ~231.4 Ma que documenta los primeros dinosaurios conocidos.",
+            en: "Triassic sequence radiometrically dated to ~231.4 Ma documenting the earliest known dinosaurs.",
+            fr: "Séquence triasique datée à ~231,4 Ma documentant les plus anciens dinosaures connus."
+          },
+          citation: "Sereno, P. C., et al. (1993). Nature, 361, 64–66. DOI: 10.1038/361064a0"
+        },
+        {
+          id: "liaoning",
+          name: "Liaoning (Biota de Jehol)",
+          country: { es: "China", en: "China", fr: "Chine" },
+          period: "cretaceous",
+          lat: 41.58, lon: 120.92,
+          formation: "Fms. Yixian & Jiufotang · 125 – 120 Ma (Aptiano)",
+          lithology: { es: "Pizarras lacustres laminadas con tobas volcánicas (Lagerstätte)", en: "Laminated lacustrine shales with volcanic tuffs (Lagerstätte)", fr: "Schistes lacustres laminés à tufs volcaniques (Lagerstätte)" },
+          taxa: "Sinosauropteryx prima, Microraptor gui, Yutyrannus huali",
+          discoverers: "Ji Qiang, Chen Pei-ji, Xu Xing (1996–2003)",
+          museum: "Museo Geológico de China / IVPP Pekín (GMV 2123)",
+          notes: {
+            es: "Lagerstätte lacustre con preservación de filamentos integumentarios, plumas penáceas y melanosomas.",
+            en: "Lacustrine Lagerstätte preserving integumentary filaments, pennaceous feathers, and melanosomes.",
+            fr: "Lagerstätte lacustre préservant filaments tégumentaires, plumes pennées et mélanosomes."
+          },
+          citation: "Chen, P. J., Dong, Z. M., & Zhen, S. N. (1998). Nature, 391, 147–152. DOI: 10.1038/34356"
+        },
+        {
+          id: "kemkem",
+          name: "Grupo Kem Kem (Errachidia)",
+          country: { es: "Marruecos", en: "Morocco", fr: "Maroc" },
+          period: "cretaceous",
+          lat: 30.92, lon: -4.15,
+          formation: "Fms. Ifezouane & Aoufous · 99 – 94 Ma (Cenomaniano)",
+          lithology: { es: "Areniscas rojas deltaicas y conglomerados fluviales", en: "Red deltaic sandstones and fluvial conglomerates", fr: "Grès rouges deltaïques et conglomérats fluviatiles" },
+          taxa: "Spinosaurus aegyptiacus, Carcharodontosaurus saharicus",
+          discoverers: "Ernst Stromer (1912); Nizar Ibrahim et al. (2014)",
+          museum: "Faculté des Sciences Aïn Chock, Casablanca (FSAC-KK 11888)",
+          notes: {
+            es: "Sistema fluvial cenomaniense con espinas neurales de Spinosaurus aegyptiacus (~1.5–1.65 m) y fauna ictícola asociada.",
+            en: "Cenomanian river system yielding Spinosaurus aegyptiacus neural spines (~1.5–1.65 m) and associated fish fauna.",
+            fr: "Système fluvial cénomanien livrant des épines neurales de Spinosaurus aegyptiacus (~1,5–1,65 m)."
+          },
+          citation: "Ibrahim, N., et al. (2014). Science, 345(6204), 1613–1616. DOI: 10.1126/science.1258750"
+        },
+        {
+          id: "morrison",
+          name: "Dinosaur National Monument",
+          country: { es: "EE.UU. (Utah/Colorado)", en: "USA (Utah/Colorado)", fr: "États-Unis (Utah/Colorado)" },
+          period: "jurassic",
+          lat: 40.44, lon: -109.30,
+          formation: "Fm. Morrison · 155 – 148 Ma (Kimmeridgiano–Titoniano)",
+          lithology: { es: "Areniscas fluviales cementadas y lutitas abigarradas", en: "Cemented fluvial sandstones and variegated mudstones", fr: "Grès fluviatiles cimentés et argilites bariolées" },
+          taxa: "Allosaurus fragilis, Stegosaurus stenops, Diplodocus, Camarasaurus",
+          discoverers: "Earl Douglass (Carnegie Museum, 1909)",
+          museum: "Carnegie Museum / Smithsonian NMNH (USNM 4934)",
+          notes: {
+            es: "Depósito fluvial jurásico con abundante fauna de saurópodos, Stegosaurus (~7.5–9 m) y Allosaurus (~8.5–9.7 m).",
+            en: "Jurassic fluvial deposit rich in sauropods, Stegosaurus (~7.5–9 m), and Allosaurus (~8.5–9.7 m).",
+            fr: "Dépôt fluvial jurassique riche en sauropodes, Stegosaurus (~7,5–9 m) et Allosaurus (~8,5–9,7 m)."
+          },
+          citation: "Foster, J. (2007). Jurassic West: The Dinosaurs of the Morrison Formation. Indiana University Press."
+        },
+        {
+          id: "solnhofen",
+          name: "Solnhofen (Baviera)",
+          country: { es: "Alemania", en: "Germany", fr: "Allemagne" },
+          period: "jurassic",
+          lat: 48.89, lon: 11.01,
+          formation: "Fm. Altmühltal (Calizas de Solnhofen) · 150 Ma (Titoniano)",
+          lithology: { es: "Calizas litográficas micríticas de grano ultrafino", en: "Ultrafine-grained micritic lithographic limestones", fr: "Calcaires lithographiques micritiques à grain ultrafin" },
+          taxa: "Archaeopteryx lithographica, Compsognathus longipes",
+          discoverers: "Hermann von Meyer (1861)",
+          museum: "Museum für Naturkunde Berlín / NHM Londres",
+          notes: {
+            es: "Calizas litográficas del Jurásico Superior que conservaron impresiones detalladas de plumas en Archaeopteryx.",
+            en: "Upper Jurassic lithographic limestones preserving detailed feather impressions in Archaeopteryx.",
+            fr: "Calcaires lithographiques du Jurassique supérieur préservant l'empreinte détaillée des plumes d'Archaeopteryx."
+          },
+          citation: "Wellnhofer, P. (2009). Archaeopteryx: The Icon of Evolution. Verlag Dr. Friedrich Pfeil, Munich."
+        },
+        {
+          id: "bayanzag",
+          name: "Flaming Cliffs (Bayanzag)",
+          country: { es: "Mongolia", en: "Mongolia", fr: "Mongolie" },
+          period: "cretaceous",
+          lat: 44.14, lon: 103.71,
+          formation: "Fm. Djadochta · 75 – 71 Ma (Campaniano)",
+          lithology: { es: "Areniscas eólicas rojas de dunas desérticas", en: "Red eolian desert dune sandstones", fr: "Grès éoliens rouges de dunes désertiques" },
+          taxa: "Velociraptor mongoliensis, Protoceratops andrewsi, Oviraptor",
+          discoverers: "Roy Chapman Andrews & Peter Kaisen (AMNH, 1923)",
+          museum: "American Museum of Natural History / Inst. Paleontología Mongolia",
+          notes: {
+            es: "Sedimentos eólicos del Gobi donde se hallaron especímenes de Velociraptor mongoliensis con su garra falciforme (~6.5 cm de núcleo óseo).",
+            en: "Gobi eolian beds yielding Velociraptor mongoliensis specimens with its sickle claw (~6.5 cm bony core).",
+            fr: "Dépôts éoliens de Gobi ayant livré Velociraptor mongoliensis et sa griffe falciforme (~6,5 cm d'os)."
+          },
+          citation: "Osborn, H. F. (1924). American Museum Novitates, 144, 1–12."
+        },
+        {
+          id: "lashoyas",
+          name: "Las Hoyas (Cuenca)",
+          country: { es: "España", en: "Spain", fr: "Espagne" },
+          period: "cretaceous",
+          lat: 40.09, lon: -1.89,
+          formation: "Fm. Calizas de La Huérguina · 125 Ma (Barremiano)",
+          lithology: { es: "Calizas laminadas de humedal carbonatado subtropical", en: "Laminated subtropical carbonate wetland limestones", fr: "Calcaires laminés de zone humide carbonatée subtropicale" },
+          taxa: "Concavenator corcovatus, Pelecanimimus polyodon, Iberomesornis",
+          discoverers: "A. Díaz-Romeral; F. Ortega, F. Escaso & J. L. Sanz (2010)",
+          museum: "Museo Paleontológico de Castilla-La Mancha (MUPA-LH 6666)",
+          notes: {
+            es: "Humedal barremiense en Cuenca (España) donde se describió Concavenator corcovatus (~5.5–6 m) con cresta lumbar y papilas ulnares.",
+            en: "Barremian wetland in Cuenca (Spain) where Concavenator corcovatus (~5.5–6 m) was described with lumbar hump and ulnar knobs.",
+            fr: "Zone humide barrémienne à Cuenca (Espagne) où fut décrit Concavenator corcovatus (~5,5–6 m)."
+          },
+          citation: "Ortega, F., Escaso, F., & Sanz, J. L. (2010). Nature, 467, 203–206. DOI: 10.1038/nature09181"
+        },
+        {
+          id: "lohueco",
+          name: "Lo Hueco (Fuentes, Cuenca)",
+          country: { es: "España", en: "Spain", fr: "Espagne" },
+          period: "cretaceous",
+          lat: 39.96, lon: -1.96,
+          formation: "Fm. Villalba de la Sierra · 72 Ma (Campaniano Sup.)",
+          lithology: { es: "Margas fangosas de llanura costera salobre", en: "Muddy marls of a brackish coastal plain", fr: "Marnes boueuses de plaine côtière saumâtre" },
+          taxa: "Lohuecotitan pandafilandi, Qunkasaura pintiquiniestra, Rhabdodon",
+          discoverers: "Obras AVE Madrid-Levante; Equipo UAM / UNED (2007)",
+          museum: "Museo Paleontológico de Castilla-La Mancha (MUPA-HUE)",
+          notes: {
+            es: "Yacimiento del Cretácico Superior en Cuenca con más de 10,000 fósiles de vertebrados, incluidos titanosaurios como Lohuecotitan.",
+            en: "Upper Cretaceous site in Cuenca with >10,000 vertebrate fossils, including titanosaurs such as Lohuecotitan.",
+            fr: "Gisement du Crétacé supérieur à Cuenca livrant >10 000 fossiles de vertébrés et des titanosaures."
+          },
+          citation: "Díez Díaz, V., Mocho, P., Páramo, A., et al. (2016). PLoS ONE, 11(8), e0160908. DOI: 10.1371/journal.pone.0160908"
+        },
+        {
+          id: "dinosaurpark",
+          name: "Dinosaur Provincial Park",
+          country: { es: "Canadá (Alberta)", en: "Canada (Alberta)", fr: "Canada (Alberta)" },
+          period: "cretaceous",
+          lat: 50.76, lon: -111.51,
+          formation: "Fm. Dinosaur Park · 76.5 – 74.8 Ma (Campaniano)",
+          lithology: { es: "Areniscas y lutitas aluviales de estuario costero", en: "Coastal estuarine alluvial sandstones and mudstones", fr: "Grès et argilites alluviaux d'estuaire côtier" },
+          taxa: "Parasaurolophus walkeri, Centrosaurus apertus, Gorgosaurus",
+          discoverers: "Charles H. Sternberg & Barnum Brown (1910–1917)",
+          museum: "Royal Tyrrell Museum of Palaeontology (Drumheller)",
+          notes: {
+            es: "Ecosistema costero campaniense de Alberta con alta diversidad de ceratópsidos, hadrosaurios y terópodos tiranosáuridos.",
+            en: "Campanian coastal ecosystem in Alberta with high diversity of ceratopsids, hadrosaurids, and tyrannosaurid theropods.",
+            fr: "Écosystème côtier campanien en Alberta à forte diversité de cératopsidés, hadrosauridés et tyrannosauridés."
+          },
+          citation: "Currie, P. J., & Koppelhus, E. B. (Eds.). (2005). Dinosaur Provincial Park. Indiana University Press."
+        },
+        {
+          id: "tendaguru",
+          name: "Tendaguru (Región Lindi)",
+          country: { es: "Tanzania", en: "Tanzania", fr: "Tanzanie" },
+          period: "jurassic",
+          lat: -9.58, lon: 39.28,
+          formation: "Fm. Tendaguru · 152 – 148 Ma (Kimmeridgiano–Titoniano)",
+          lithology: { es: "Margas costeras y areniscas litorales", en: "Coastal marls and littoral sandstones", fr: "Marnes côtières et grès littoraux" },
+          taxa: "Giraffatitan brancai, Kentrosaurus aethiopicus, Dicraeosaurus",
+          discoverers: "Bernhard Sattler (1906); Werner Janensch (1909–1913)",
+          museum: "Museum für Naturkunde Berlín (MB.R.2181)",
+          notes: {
+            es: "Yacimiento jurásico de Tanzania que proporcionó los esqueletos de Giraffatitan brancai y Kentrosaurus aethiopicus.",
+            en: "Jurassic site in Tanzania yielding skeletons of Giraffatitan brancai and Kentrosaurus aethiopicus.",
+            fr: "Gisement jurassique en Tanzanie ayant livré les squelettes de Giraffatitan brancai et Kentrosaurus aethiopicus."
+          },
+          citation: "Taylor, M. P. (2009). J. Vertebr. Paleontol., 29(3), 787–806. DOI: 10.1671/039.029.0309"
+        }
+      ];
+
+      /* --------------------------------------------------------------------
+         5. QUIZZES CIENTÍFICOS POR MÓDULO (TRILINGÜES)
+         -------------------------------------------------------------------- */
+      const QUIZZES = {
+        mod1: {
+          badgeId: "badge-chrono",
+          questions: [
+            {
+              q: {
+                es: "¿Qué grupo vegetal se diversificó durante el Cretácico transformando los ecosistemas terrestres?",
+                en: "Which plant group diversified during the Cretaceous, transforming terrestrial ecosystems?",
+                fr: "Quel groupe végétal s'est diversifié au Crétacé, transformant les écosystèmes terrestres ?"
+              },
+              opts: {
+                es: ["Las Angiospermas (plantas con flores)", "Las algas estromatolíticas", "Los licopodios carboníferos"],
+                en: ["Angiosperms (flowering plants)", "Stromatolitic algae", "Carboniferous lycophytes"],
+                fr: ["Les Angiospermes (plantes à fleurs)", "Les algues stromatolithiques", "Les lycopodes carbonifères"]
+              },
+              ans: 0
+            },
+            {
+              q: {
+                es: "¿Qué edad estratigráfica marca el impacto de Chicxulub y la extinción masiva K-Pg?",
+                en: "What stratigraphic age marks the Chicxulub impact and the K-Pg mass extinction?",
+                fr: "Quel âge stratigraphique marque l'impact de Chicxulub et l'extinction K-Pg ?"
+              },
+              opts: {
+                es: ["252 millones de años", "150 millones de años", "66 millones de años"],
+                en: ["252 million years ago", "150 million years ago", "66 million years ago"],
+                fr: ["252 millions d'années", "150 millions d'années", "66 millions d'années"]
+              },
+              ans: 2
+            },
+            {
+              q: {
+                es: "¿Cuál de estos taxones vivió en el Triásico en Ischigualasto (~231.4 Ma)?",
+                en: "Which of these taxa lived in the Triassic at Ischigualasto (~231.4 Ma)?",
+                fr: "Lequel de ces taxons a vécu au Trias à Ischigualasto (~231,4 Ma) ?"
+              },
+              opts: {
+                es: ["Eoraptor lunensis", "Spinosaurus aegyptiacus", "Triceratops horridus"],
+                en: ["Eoraptor lunensis", "Spinosaurus aegyptiacus", "Triceratops horridus"],
+                fr: ["Eoraptor lunensis", "Spinosaurus aegyptiacus", "Triceratops horridus"]
+              },
+              ans: 0
+            }
+          ]
+        },
+        mod2: {
+          badgeId: "badge-osteo",
+          questions: [
+            {
+              q: {
+                es: "¿Cuál es la longitud real aproximada del cráneo de Tyrannosaurus rex FMNH PR 2081 ('Sue')?",
+                en: "What is the approximate real skull length of Tyrannosaurus rex FMNH PR 2081 ('Sue')?",
+                fr: "Quelle est la longueur réelle approximative du crâne de Tyrannosaurus rex FMNH PR 2081 ('Sue') ?"
+              },
+              opts: {
+                es: ["1.394 metros", "3.40 metros", "0.45 metros"],
+                en: ["1.394 meters", "3.40 meters", "0.45 meters"],
+                fr: ["1,394 mètre", "3,40 mètres", "0,45 mètre"]
+              },
+              ans: 0
+            },
+            {
+              q: {
+                es: "¿Qué estructura defensiva de Stegosaurus stenops estaba formada por dos pares de púas caudales?",
+                en: "Which defensive structure of Stegosaurus stenops consisted of two pairs of tail spikes?",
+                fr: "Quelle structure défensive de Stegosaurus stenops comprenait deux paires de pointes caudales ?"
+              },
+              opts: {
+                es: ["El thagomizer", "La fúrcula", "El hueso rostral"],
+                en: ["The thagomizer", "The furcula", "The rostral bone"],
+                fr: ["Le thagomizer", "La furcula", "L'os rostral"]
+              },
+              ans: 0
+            },
+            {
+              q: {
+                es: "¿Cuál es la longitud aproximada del fémur de Patagotitan mayorum (MPEF-PV 3400)?",
+                en: "What is the approximate femur length of Patagotitan mayorum (MPEF-PV 3400)?",
+                fr: "Quelle est la longueur approximative du fémur de Patagotitan mayorum (MPEF-PV 3400) ?"
+              },
+              opts: {
+                es: ["~2.38 – 2.40 metros", "~0.65 metros", "~1.05 metros"],
+                en: ["~2.38 – 2.40 meters", "~0.65 meters", "~1.05 meters"],
+                fr: ["~2,38 – 2,40 mètres", "~0,65 mètre", "~1,05 mètre"]
+              },
+              ans: 0
+            }
+          ]
+        },
+        mod3: {
+          badgeId: "badge-excav",
+          questions: [
+            {
+              q: {
+                es: "¿En qué formación española se descubrió Concavenator corcovatus?",
+                en: "In which Spanish formation was Concavenator corcovatus discovered?",
+                fr: "Dans quelle formation espagnole Concavenator corcovatus a-t-il été découvert ?"
+              },
+              opts: {
+                es: ["Calizas de La Huérguina (Las Hoyas, Cuenca)", "Formación Hell Creek", "Calizas de Solnhofen"],
+                en: ["La Huérguina Limestones (Las Hoyas, Cuenca)", "Hell Creek Formation", "Solnhofen Limestone"],
+                fr: ["Calcaires de La Huérguina (Las Hoyas, Cuenca)", "Formation de Hell Creek", "Calcaires de Solnhofen"]
+              },
+              ans: 0
+            },
+            {
+              q: {
+                es: "¿Qué yacimiento del Jurásico Superior de Tanzania proporcionó esqueletos de Giraffatitan brancai?",
+                en: "Which Upper Jurassic site in Tanzania yielded skeletons of Giraffatitan brancai?",
+                fr: "Quel gisement du Jurassique supérieur en Tanzanie a livré des squelettes de Giraffatitan brancai ?"
+              },
+              opts: {
+                es: ["Tendaguru", "Grupo Kem Kem", "Bayanzag"],
+                en: ["Tendaguru", "Kem Kem Group", "Bayanzag"],
+                fr: ["Tendaguru", "Groupe Kem Kem", "Bayanzag"]
+              },
+              ans: 0
+            },
+            {
+              q: {
+                es: "¿Qué yacimiento chino del Cretácico Inferior es famoso por sus dinosaurios emplumados en pizarras lacustres?",
+                en: "Which Lower Cretaceous Chinese site is famous for feathered dinosaurs in lacustrine shales?",
+                fr: "Quel gisement chinois du Crétacé inférieur est célèbre pour ses dinosaures à plumes en schistes lacustres ?"
+              },
+              opts: {
+                es: ["Liaoning (Biota de Jehol)", "Dinosaur Provincial Park", "Lo Hueco"],
+                en: ["Liaoning (Jehol Biota)", "Dinosaur Provincial Park", "Lo Hueco"],
+                fr: ["Liaoning (Biote de Jehol)", "Dinosaur Provincial Park", "Lo Hueco"]
+              },
+              ans: 0
+            }
+          ]
+        }
+      };
+
+      /* --------------------------------------------------------------------
+         6. ESTADO GLOBAL
+         -------------------------------------------------------------------- */
+      const state = {
+        lang: "es",
+        theme: "dark",
+        activeTab: "mod1",
+        ma: 225,
+        specimen: "trex",
+        selectedHotspot: 0,
+        autoRotate: true,
+        xrayMode: false,
+        showGrid: true,
+        periodFilter: "all",
+        driftOverlay: "none",
+        selectedSiteId: "laflecha",
+        quizAnswers: {
+          mod1: [null, null, null],
+          mod2: [null, null, null],
+          mod3: [null, null, null]
+        },
+        unlockedBadges: {
+          "badge-chrono": false,
+          "badge-osteo": false,
+          "badge-excav": false
+        }
+      };
+
+      function t(key) {
+        return (I18N[state.lang] && I18N[state.lang][key]) || I18N.es[key] || key;
+      }
+
+      /* --------------------------------------------------------------------
+         7. MÓDULO 1: CHART.JS BIODIVERSIDAD Y ATMÓSFERA MESOZOICA
+         -------------------------------------------------------------------- */
+      let bioChart = null;
+      const TIMELINE_MA = [252, 240, 225, 210, 201, 185, 170, 155, 145, 130, 115, 100, 85, 70, 66];
+      const O2_SERIES = [15.2, 15.8, 16.5, 17.1, 17.5, 18.8, 20.1, 21.4, 22.0, 22.8, 23.6, 24.2, 24.8, 23.5, 21.2];
+      const TEMP_SERIES = [26.8, 25.4, 24.5, 23.8, 23.2, 21.8, 21.2, 22.1, 22.6, 23.4, 24.5, 25.1, 23.9, 22.4, 28.5];
+      const BIODIV_SERIES = [190, 290, 420, 490, 360, 520, 680, 840, 790, 910, 1080, 1240, 1390, 1450, 620];
+
+      const timeMarkerPlugin = {
+        id: "timeMarkerLine",
+        afterDatasetsDraw(chart) {
+          const { ctx, chartArea, scales } = chart;
+          if (!chartArea || !scales.x) return;
+
+          let closestIdx = 0;
+          let minDiff = Infinity;
+          TIMELINE_MA.forEach((v, idx) => {
+            const d = Math.abs(v - state.ma);
+            if (d < minDiff) {
+              minDiff = d;
+              closestIdx = idx;
+            }
+          });
+
+          const xPos = scales.x.getPixelForValue(closestIdx);
+          ctx.save();
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(xPos, chartArea.top);
+          ctx.lineTo(xPos, chartArea.bottom);
+          ctx.stroke();
+
+          ctx.fillStyle = "#f59e0b";
+          ctx.font = "bold 11px monospace";
+          ctx.fillText(`${state.ma} Ma`, Math.min(xPos + 6, chartArea.right - 52), chartArea.top + 14);
+          ctx.restore();
+        }
+      };
+
+      function initBiodiversityChart() {
+        const canvas = document.getElementById("biodiversityChart");
+        if (!canvas || typeof Chart === "undefined") return;
+
+        const isLight = state.theme === "light";
+        const textColor = isLight ? "#334155" : "#cbd5e1";
+        const gridColor = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.08)";
+
+        if (bioChart) bioChart.destroy();
+
+        bioChart = new Chart(canvas.getContext("2d"), {
+          type: "line",
+          data: {
+            labels: TIMELINE_MA.map((m) => `${m} Ma`),
+            datasets: [
+              {
+                label: t("chartBiodiv"),
+                data: BIODIV_SERIES,
+                borderColor: "#d97706",
+                backgroundColor: "rgba(217, 119, 6, 0.16)",
+                fill: true,
+                tension: 0.35,
+                yAxisID: "yBiodiv",
+                borderWidth: 2.5,
+                pointRadius: 3
+              },
+              {
+                label: t("chartO2"),
+                data: O2_SERIES,
+                borderColor: "#10b981",
+                backgroundColor: "transparent",
+                tension: 0.35,
+                yAxisID: "yClimate",
+                borderWidth: 2.2,
+                pointRadius: 3
+              },
+              {
+                label: t("chartTemp"),
+                data: TEMP_SERIES,
+                borderColor: "#e07a5f",
+                backgroundColor: "transparent",
+                borderDash: [4, 3],
+                tension: 0.35,
+                yAxisID: "yClimate",
+                borderWidth: 2.2,
+                pointRadius: 3
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: textColor, font: { family: "monospace", size: 11 } }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: textColor, font: { family: "monospace", size: 10 } },
+                grid: { color: gridColor }
+              },
+              yBiodiv: {
+                type: "linear",
+                position: "left",
+                ticks: { color: "#d97706", font: { family: "monospace", size: 10 } },
+                grid: { color: gridColor }
+              },
+              yClimate: {
+                type: "linear",
+                position: "right",
+                min: 12,
+                max: 32,
+                ticks: { color: "#10b981", font: { family: "monospace", size: 10 } },
+                grid: { drawOnChartArea: false }
+              }
+            }
+          },
+          plugins: [timeMarkerPlugin]
+        });
+      }
+
+      function getEraDetails(ma) {
+        if (ma <= 67) {
+          return {
+            id: "kpg",
+            cssClass: "era-kpg",
+            labelKey: "periodKpg",
+            floraKey: "floraKpg",
+            faunaFilter: "cretaceous",
+            o2: "21.2%",
+            temp: "+28.5 °C",
+            biodiv: "620 gén."
+          };
+        } else if (ma <= 145) {
+          return {
+            id: "cretaceous",
+            cssClass: "era-cretaceous",
+            labelKey: "periodCretaceous",
+            floraKey: "floraCretaceous",
+            faunaFilter: "cretaceous",
+            o2: (22.0 + ((145 - ma) / 79) * 2.8).toFixed(1) + "%",
+            temp: "+" + (23.8 - ((145 - ma) / 79) * 1.4).toFixed(1) + " °C",
+            biodiv: Math.round(790 + ((145 - ma) / 79) * 660) + " gén."
+          };
+        } else if (ma <= 201) {
+          return {
+            id: "jurassic",
+            cssClass: "era-jurassic",
+            labelKey: "periodJurassic",
+            floraKey: "floraJurassic",
+            faunaFilter: "jurassic",
+            o2: (17.5 + ((201 - ma) / 56) * 4.5).toFixed(1) + "%",
+            temp: "+" + (21.5 + ((201 - ma) / 56) * 1.2).toFixed(1) + " °C",
+            biodiv: Math.round(360 + ((201 - ma) / 56) * 480) + " gén."
+          };
+        } else {
+          return {
+            id: "triassic",
+            cssClass: "era-triassic",
+            labelKey: "periodTriassic",
+            floraKey: "floraTriassic",
+            faunaFilter: "triassic",
+            o2: (15.2 + ((252 - ma) / 51) * 2.3).toFixed(1) + "%",
+            temp: "+" + (26.8 - ((252 - ma) / 51) * 3.2).toFixed(1) + " °C",
+            biodiv: Math.round(190 + ((252 - ma) / 51) * 260) + " gén."
+          };
+        }
+      }
+
+      function updateChronoUI() {
+        const era = getEraDetails(state.ma);
+        document.getElementById("maReadout").textContent = `${state.ma} Ma`;
+        document.getElementById("currentPeriodLabel").textContent = t(era.labelKey);
+        document.getElementById("valO2").textContent = era.o2;
+        document.getElementById("valTemp").textContent = era.temp;
+        document.getElementById("valBiodiv").textContent = era.biodiv;
+        document.getElementById("valFlora").textContent = t(era.floraKey);
+
+        const backdrop = document.getElementById("paleoBackdrop");
+        backdrop.className = `paleo-backdrop ${era.cssClass}`;
+
+        document.querySelectorAll(".era-btn").forEach((btn) => {
+          const bMa = Number(btn.dataset.ma);
+          const active =
+            (bMa === 225 && era.id === "triassic") ||
+            (bMa === 155 && era.id === "jurassic") ||
+            (bMa === 85 && era.id === "cretaceous") ||
+            (bMa === 66 && era.id === "kpg");
+          btn.classList.toggle("active", active);
+        });
+
+        if (bioChart) bioChart.draw();
+        renderFaunaCards();
+      }
+
+      function renderFaunaCards() {
+        const era = getEraDetails(state.ma);
+        const grid = document.getElementById("faunaGrid");
+        const items = FAUNA_DB.filter((d) => d.period === era.faunaFilter);
+
+        grid.innerHTML = items
+          .map(
+            (d) => `
+            <article class="dino-card">
+              <div class="dino-card-top">
+                <span class="dino-name">${d.name}</span>
+                <span class="dino-badge">${t(d.dietKey)}</span>
+              </div>
+              <div class="dino-stats">
+                <span>⏳ ${d.age}</span>
+                <span>📏 ${d.length}</span>
+                <span>⚖️ ${d.mass}</span>
+              </div>
+              <p class="dino-desc">${d.desc[state.lang]}</p>
+              <div class="dino-ref">📚 ${d.ref}</div>
+            </article>
+          `
+          )
+          .join("");
+      }
+
+      /* --------------------------------------------------------------------
+         8. MÓDULO 2: LABORATORIO DE FÓSILES 3D CON THREE.JS + ORBITCONTROLS
+            GEOMETRÍA OSTEOLÓGICA ESCULPIDA (LatheGeometry, ExtrudeGeometry,
+            TubeGeometry y BufferGeometry — SIN CAJAS NI ESFERAS CRUDAS)
+         -------------------------------------------------------------------- */
+      let scene, camera, renderer, controls, gridHelper, pedestalMesh, specimenGroup;
+      let boneMaterial, toothMaterial, xrayMaterial;
+      let hotspotPins = [];
+
+      // Textura procedural orgánica de matriz ósea fosilizada
+      function createBoneTexture() {
+        const cvs = document.createElement("canvas");
+        cvs.width = 256;
+        cvs.height = 256;
+        const ctx = cvs.getContext("2d");
+        ctx.fillStyle = "#cbb48e";
+        ctx.fillRect(0, 0, 256, 256);
+
+        for (let i = 0; i < 2200; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          ctx.fillStyle =
+            Math.random() > 0.45 ? "rgba(74, 52, 30, 0.16)" : "rgba(248, 236, 212, 0.18)";
+          ctx.fillRect(x, y, 2 + Math.random() * 7, 1 + Math.random() * 2);
+        }
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      // Constructor auxiliar de dientes curvos esculpidos con LatheGeometry
+      function createCurvedToothGeometry(length, baseRadius, curveAmount) {
+        const pts = [];
+        const steps = 14;
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const r = baseRadius * Math.pow(1 - u, 1.35) + 0.002;
+          const y = u * length;
+          const x = Math.pow(u, 1.7) * curveAmount;
+          pts.push(new THREE.Vector2(r, y));
+          if (i === 0) pts[0].x += x;
+        }
+        // Construimos mediante TubeGeometry a lo largo de una curva CatmullRom cónica
+        const curvePts = [];
+        for (let i = 0; i <= 10; i++) {
+          const u = i / 10;
+          curvePts.push(new THREE.Vector3(Math.pow(u, 1.65) * curveAmount, u * length, 0));
+        }
+        const curve = new THREE.CatmullRomCurve3(curvePts);
+        const tubeGeo = new THREE.TubeGeometry(curve, 12, baseRadius, 10, false);
+        const pos = tubeGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const yVal = pos.getY(i);
+          const tNorm = Math.max(0, Math.min(1, yVal / Math.max(0.0001, length)));
+          const taper = Math.max(0.08, 1 - Math.pow(tNorm, 1.15) * 0.92);
+          const centerPt = curve.getPointAt(tNorm);
+          pos.setX(i, centerPt.x + (pos.getX(i) - centerPt.x) * taper);
+          pos.setZ(i, centerPt.z + (pos.getZ(i) - centerPt.z) * taper * 0.78);
+        }
+        tubeGeo.computeVertexNormals();
+        return tubeGeo;
+      }
+
+      // Constructor auxiliar de cuerno curvo esculpido con TubeGeometry cónico
+      function createSculptedHornGeometry(length, baseRadius, bendX, bendY) {
+        const pts = [
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(bendX * 0.35, length * 0.35, 0),
+          new THREE.Vector3(bendX * 0.75, length * 0.7, bendY * 0.15),
+          new THREE.Vector3(bendX, length, bendY * 0.25)
+        ];
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const geo = new THREE.TubeGeometry(curve, 18, baseRadius, 14, false);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const u = Math.max(0, Math.min(1, pos.getY(i) / Math.max(0.0001, length)));
+          const c = curve.getPointAt(u);
+          const taper = Math.max(0.06, Math.pow(1 - u, 1.25));
+          pos.setX(i, c.x + (pos.getX(i) - c.x) * taper);
+          pos.setZ(i, c.z + (pos.getZ(i) - c.z) * taper);
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      function initThreeLab() {
+        const container = document.getElementById("threeContainer");
+        if (!container || typeof THREE === "undefined") return;
+
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x090d16, 0.085);
+
+        const w = container.clientWidth || 640;
+        const h = container.clientHeight || 460;
+
+        camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        camera.position.set(2.35, 1.35, 2.65);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.insertBefore(renderer.domElement, container.firstChild);
+
+        if (typeof THREE.OrbitControls !== "undefined") {
+          controls = new THREE.OrbitControls(camera, renderer.domElement);
+          controls.enableDamping = true;
+          controls.dampingFactor = 0.06;
+          controls.minDistance = 1.1;
+          controls.maxDistance = 6.5;
+          controls.autoRotate = state.autoRotate;
+          controls.autoRotateSpeed = 1.35;
+        }
+
+        const ambient = new THREE.AmbientLight(0xdbeafe, 0.48);
+        scene.add(ambient);
+
+        const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.3);
+        keyLight.position.set(3.5, 5.0, 3.5);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 1024;
+        keyLight.shadow.mapSize.height = 1024;
+        scene.add(keyLight);
+
+        const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+        fillLight.position.set(-4.0, 2.0, -2.5);
+        scene.add(fillLight);
+
+        const rimLight = new THREE.PointLight(0xd97706, 1.15, 10);
+        rimLight.position.set(-2.2, 2.5, 2.8);
+        scene.add(rimLight);
+
+        // Pedestal torneado con LatheGeometry + rejilla métrica de 1m
+        const pedPts = [
+          new THREE.Vector2(0.01, -1.34),
+          new THREE.Vector2(1.58, -1.34),
+          new THREE.Vector2(1.52, -1.20),
+          new THREE.Vector2(1.42, -1.16),
+          new THREE.Vector2(0.01, -1.16)
+        ];
+        const pedGeo = new THREE.LatheGeometry(pedPts, 48);
+        const pedMat = new THREE.MeshStandardMaterial({
+          color: 0x161d2b,
+          roughness: 0.42,
+          metalness: 0.65
+        });
+        pedestalMesh = new THREE.Mesh(pedGeo, pedMat);
+        pedestalMesh.receiveShadow = true;
+        scene.add(pedestalMesh);
+
+        gridHelper = new THREE.GridHelper(3.2, 16, 0x10b981, 0x1e293b);
+        gridHelper.position.y = -1.15;
+        scene.add(gridHelper);
+
+        const boneTex = createBoneTexture();
+        boneMaterial = new THREE.MeshStandardMaterial({
+          map: boneTex,
+          bumpMap: boneTex,
+          bumpScale: 0.025,
+          color: 0xdcc59e,
+          roughness: 0.56,
+          metalness: 0.08
+        });
+
+        toothMaterial = new THREE.MeshStandardMaterial({
+          color: 0xf5ebd6,
+          roughness: 0.28,
+          metalness: 0.08
+        });
+
+        xrayMaterial = new THREE.MeshBasicMaterial({
+          color: 0x06b6d4,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.75
+        });
+
+        specimenGroup = new THREE.Group();
+        scene.add(specimenGroup);
+
+        buildSpecimenMesh(state.specimen);
+      }
+
+      function buildSpecimenMesh(key) {
+        if (!specimenGroup) return;
+        while (specimenGroup.children.length > 0) {
+          specimenGroup.remove(specimenGroup.children[0]);
+        }
+
+        const mat = state.xrayMode ? xrayMaterial : boneMaterial;
+        const tMat = state.xrayMode ? xrayMaterial : toothMaterial;
+        const extrudeOpts = { depth: 0.14, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 3 };
+
+        const addPart = (geo, material, pos, rot, scale) => {
+          const mesh = new THREE.Mesh(geo, material);
+          if (pos) mesh.position.set(...pos);
+          if (rot) mesh.rotation.set(...rot);
+          if (scale) mesh.scale.set(...scale);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          specimenGroup.add(mesh);
+          return mesh;
+        };
+
+        if (key === "trex") {
+          // Perfil lateral esculpido con fenestra temporal lateral y órbita (ExtrudeGeometry con agujeros)
+          const skullShape = new THREE.Shape();
+          skullShape.moveTo(-1.12, 0.18);
+          skullShape.lineTo(-0.35, 0.52);
+          skullShape.lineTo(0.45, 0.62);
+          skullShape.lineTo(0.76, 0.35);
+          skullShape.lineTo(0.72, -0.15);
+          skullShape.lineTo(0.18, -0.10);
+          skullShape.lineTo(-0.55, -0.02);
+          skullShape.lineTo(-1.12, 0.06);
+          skullShape.closePath();
+
+          // Agujero 1: Órbita ocular en cerradura
+          const orbitHole = new THREE.Path();
+          orbitHole.absellipse(-0.18, 0.34, 0.13, 0.17, 0, Math.PI * 2, true);
+          skullShape.holes.push(orbitHole);
+
+          // Agujero 2: Fenestra temporal lateral
+          const fenestraHole = new THREE.Path();
+          fenestraHole.moveTo(0.12, 0.14);
+          fenestraHole.lineTo(0.56, 0.14);
+          fenestraHole.lineTo(0.56, 0.46);
+          fenestraHole.lineTo(0.12, 0.42);
+          fenestraHole.closePath();
+          skullShape.holes.push(fenestraHole);
+
+          // Agujero 3: Fenestra antorbitaria
+          const antorbitalHole = new THREE.Path();
+          antorbitalHole.moveTo(-0.66, 0.12);
+          antorbitalHole.lineTo(-0.38, 0.14);
+          antorbitalHole.lineTo(-0.38, 0.34);
+          antorbitalHole.lineTo(-0.66, 0.28);
+          antorbitalHole.closePath();
+          skullShape.holes.push(antorbitalHole);
+
+          const skullGeo = new THREE.ExtrudeGeometry(skullShape, extrudeOpts);
+          addPart(skullGeo, mat, [0, 0, 0.28]);
+          addPart(skullGeo, mat, [0, 0, -0.42]);
+
+          // Puente craneal superior y cóndilo occipital torneado
+          const roofCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-1.05, 0.24, 0),
+            new THREE.Vector3(-0.35, 0.54, 0),
+            new THREE.Vector3(0.45, 0.64, 0),
+            new THREE.Vector3(0.78, 0.32, 0)
+          ]);
+          addPart(new THREE.TubeGeometry(roofCurve, 24, 0.14, 12, false), mat, [0, 0, 0], [0, 0, 0], [1, 1, 2.2]);
+
+          // Mandíbula inferior articulada (dentario + surangular) con ExtrudeGeometry
+          const jawShape = new THREE.Shape();
+          jawShape.moveTo(-1.02, -0.14);
+          jawShape.lineTo(0.62, -0.26);
+          jawShape.lineTo(0.65, -0.46);
+          jawShape.lineTo(-0.25, -0.44);
+          jawShape.lineTo(-1.02, -0.22);
+          jawShape.closePath();
+          const jawGeo = new THREE.ExtrudeGeometry(jawShape, { depth: 0.09, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2 });
+          addPart(jawGeo, mat, [0, 0, 0.24]);
+          addPart(jawGeo, mat, [0, 0, -0.33]);
+
+          // Dentición zifodonta esculpida con TubeGeometry cónico curvo
+          for (let i = 0; i < 8; i++) {
+            const tx = -0.96 + i * 0.105;
+            const len = 0.15 + Math.sin(i * 0.5) * 0.06;
+            const tGeo = createCurvedToothGeometry(len, 0.026, -0.025);
+            addPart(tGeo, tMat, [tx, 0.04, 0.35], [Math.PI, 0, 0]);
+            addPart(tGeo, tMat, [tx, 0.04, -0.35], [Math.PI, 0, 0]);
+            if (i < 7) {
+              const bGeo = createCurvedToothGeometry(len * 0.75, 0.022, 0.02);
+              addPart(bGeo, tMat, [tx + 0.04, -0.22, 0.29], [0, 0, 0]);
+              addPart(bGeo, tMat, [tx + 0.04, -0.22, -0.29], [0, 0, 0]);
+            }
+          }
+        } else if (key === "triceratops") {
+          // Gola parieto-escamosa maciza con borde festoneado de epoccipitales (ExtrudeGeometry)
+          const frillShape = new THREE.Shape();
+          frillShape.moveTo(0.15, -0.05);
+          frillShape.bezierCurveTo(0.75, 0.45, 1.15, 0.95, 0.72, 1.15);
+          frillShape.lineTo(0.55, 1.04);
+          frillShape.lineTo(0.42, 1.18);
+          frillShape.lineTo(0.25, 1.05);
+          frillShape.lineTo(0.08, 1.16);
+          frillShape.lineTo(-0.08, 0.98);
+          frillShape.lineTo(0.02, 0.25);
+          frillShape.closePath();
+
+          const frillGeo = new THREE.ExtrudeGeometry(frillShape, { depth: 0.09, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 3 });
+          addPart(frillGeo, mat, [0.18, 0.05, 0.08], [0.14, 0.25, -0.32]);
+          addPart(frillGeo, mat, [0.18, 0.05, -0.16], [-0.14, -0.25, -0.32]);
+
+          // Cuerpo craneal esculpido con pico rostral curvo
+          const headShape = new THREE.Shape();
+          headShape.moveTo(-1.22, -0.02);
+          headShape.quadraticCurveTo(-0.85, 0.36, -0.15, 0.42);
+          headShape.lineTo(0.25, 0.35);
+          headShape.lineTo(0.22, -0.14);
+          headShape.lineTo(-0.78, -0.18);
+          headShape.quadraticCurveTo(-1.08, -0.16, -1.22, -0.02);
+          const headGeo = new THREE.ExtrudeGeometry(headShape, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 3 });
+          addPart(headGeo, mat, [0, 0, -0.17]);
+
+          // Par de cuernos supraorbitales largos (~1.0 m) esculpidos con TubeGeometry cónico
+          const browHornGeo = createSculptedHornGeometry(0.95, 0.085, -0.42, 0.25);
+          addPart(browHornGeo, tMat, [-0.55, 0.36, 0.26], [0.18, 0, 0.32]);
+          addPart(browHornGeo, tMat, [-0.55, 0.36, -0.26], [-0.18, 0, 0.32]);
+
+          // Cuerno nasal esculpido
+          const nasalHornGeo = createSculptedHornGeometry(0.28, 0.065, -0.08, 0.05);
+          addPart(nasalHornGeo, tMat, [-0.98, 0.22, 0], [0, 0, 0.25]);
+
+          // Mandíbula predentaria
+          const mandShape = new THREE.Shape();
+          mandShape.moveTo(-0.95, -0.22);
+          mandShape.lineTo(0.18, -0.34);
+          mandShape.lineTo(0.18, -0.46);
+          mandShape.lineTo(-0.78, -0.42);
+          mandShape.closePath();
+          const mandGeo = new THREE.ExtrudeGeometry(mandShape, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2 });
+          addPart(mandGeo, mat, [0, 0, -0.12]);
+        } else if (key === "spinosaurus") {
+          // Columna vertebral dorsal articulada (TubeGeometry) + 11 espinas neurales altas en abanico
+          const spineCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.45, 0.26, 0),
+            new THREE.Vector3(0.05, 0.36, 0),
+            new THREE.Vector3(0.55, 0.32, 0),
+            new THREE.Vector3(1.05, 0.20, 0)
+          ]);
+          addPart(new THREE.TubeGeometry(spineCurve, 28, 0.095, 14, false), mat);
+
+          for (let i = 0; i < 11; i++) {
+            const u = i / 10;
+            const pt = spineCurve.getPointAt(u * 0.78);
+            const sailH = 0.42 + Math.sin(u * Math.PI) * 0.78;
+
+            const nSpineShape = new THREE.Shape();
+            nSpineShape.moveTo(-0.035, 0);
+            nSpineShape.lineTo(0.035, 0);
+            nSpineShape.lineTo(0.022, sailH);
+            nSpineShape.lineTo(-0.022, sailH);
+            nSpineShape.closePath();
+            const nSpineGeo = new THREE.ExtrudeGeometry(nSpineShape, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 });
+            addPart(nSpineGeo, mat, [pt.x, pt.y + 0.05, -0.022], [0, 0, (0.5 - u) * 0.28]);
+          }
+
+          // Rostro largo y estrecho piscívoro esculpido con TubeGeometry cónico y cresta nasal
+          const snoutCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-1.42, 0.14, 0),
+            new THREE.Vector3(-0.92, 0.22, 0),
+            new THREE.Vector3(-0.42, 0.28, 0)
+          ]);
+          const snoutGeo = new THREE.TubeGeometry(snoutCurve, 20, 0.13, 14, false);
+          const pos = snoutGeo.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const xVal = pos.getX(i);
+            const normX = Math.max(0, Math.min(1, (-xVal + 0.42) / 1.0));
+            const widthScale = normX > 0.85 ? 1.25 : 0.55 + (1 - normX) * 0.45;
+            pos.setZ(i, pos.getZ(i) * widthScale);
+          }
+          snoutGeo.computeVertexNormals();
+          addPart(snoutGeo, mat);
+
+          // Dientes cónicos lisos a lo largo del rostro
+          for (let i = 0; i < 9; i++) {
+            const tx = -1.36 + i * 0.105;
+            const toothGeo = createCurvedToothGeometry(0.11, 0.018, -0.006);
+            addPart(toothGeo, tMat, [tx, 0.05, 0.07], [Math.PI, 0, 0]);
+            addPart(toothGeo, tMat, [tx, 0.05, -0.07], [Math.PI, 0, 0]);
+          }
+        } else if (key === "stegosaurus") {
+          // Columna dorsal y caudal arqueada esculpida con TubeGeometry
+          const backCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-1.12, 0.18, 0),
+            new THREE.Vector3(-0.45, 0.46, 0),
+            new THREE.Vector3(0.25, 0.42, 0),
+            new THREE.Vector3(0.88, 0.28, 0),
+            new THREE.Vector3(1.25, 0.24, 0)
+          ]);
+          addPart(new THREE.TubeGeometry(backCurve, 32, 0.085, 14, false), mat);
+
+          // 7 placas dérmicas pentagonales/romboidales esculpidas en dos hileras alternas
+          for (let i = 0; i < 7; i++) {
+            const u = 0.08 + (i / 6) * 0.72;
+            const pt = backCurve.getPointAt(u);
+            const hScale = 0.45 + Math.sin((i / 6) * Math.PI) * 0.68;
+
+            const plateShape = new THREE.Shape();
+            plateShape.moveTo(-0.14 * hScale, 0);
+            plateShape.lineTo(-0.18 * hScale, 0.34 * hScale);
+            plateShape.lineTo(0.02 * hScale, 0.56 * hScale);
+            plateShape.lineTo(0.18 * hScale, 0.32 * hScale);
+            plateShape.lineTo(0.12 * hScale, 0);
+            plateShape.closePath();
+
+            const plateGeo = new THREE.ExtrudeGeometry(plateShape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2 });
+            const zOffset = i % 2 === 0 ? 0.13 : -0.17;
+            addPart(plateGeo, mat, [pt.x, pt.y + 0.06, zOffset], [0, 0, 0.12]);
+          }
+
+          // Thagomizer caudal de 4 púas óseas esculpidas con TubeGeometry cónico
+          const spikeGeo = createSculptedHornGeometry(0.68, 0.048, 0.22, 0.12);
+          addPart(spikeGeo, tMat, [1.12, 0.28, 0.08], [0.58, 0, -0.78]);
+          addPart(spikeGeo, tMat, [1.12, 0.28, -0.08], [-0.58, 0, -0.78]);
+          addPart(spikeGeo, tMat, [1.26, 0.25, 0.07], [0.46, 0, -0.92]);
+          addPart(spikeGeo, tMat, [1.26, 0.25, -0.07], [-0.46, 0, -0.92]);
+        } else if (key === "velociraptor") {
+          // Falange ungual II falciforme esculpida con ExtrudeGeometry y bisel anatómico
+          const clawShape = new THREE.Shape();
+          clawShape.moveTo(-0.78, -0.22);
+          clawShape.quadraticCurveTo(-0.25, 0.58, 0.88, 0.42);
+          clawShape.quadraticCurveTo(0.15, 0.12, -0.45, -0.08);
+          clawShape.quadraticCurveTo(-0.62, -0.42, -0.82, -0.38);
+          clawShape.quadraticCurveTo(-0.88, -0.30, -0.78, -0.22);
+
+          const clawGeo = new THREE.ExtrudeGeometry(clawShape, {
+            depth: 0.16,
+            bevelEnabled: true,
+            bevelThickness: 0.032,
+            bevelSize: 0.025,
+            bevelSegments: 4
+          });
+          addPart(clawGeo, mat, [0, 0, -0.08]);
+
+          // Cresta lateral y surco neurovascular esculpido con TubeGeometry
+          const grooveCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.68, -0.14, 0.095),
+            new THREE.Vector3(-0.12, 0.34, 0.095),
+            new THREE.Vector3(0.76, 0.36, 0.095)
+          ]);
+          addPart(new THREE.TubeGeometry(grooveCurve, 20, 0.018, 8, false), tMat);
+          addPart(new THREE.TubeGeometry(grooveCurve, 20, 0.018, 8, false), tMat, [0, 0, -0.19]);
+        } else if (key === "patagotitan") {
+          // Fémur columnar gigante (~2.38–2.40 m) esculpido con LatheGeometry y cabeza femoral en TubeGeometry
+          const femurPts = [
+            new THREE.Vector2(0.01, -1.02),
+            new THREE.Vector2(0.32, -0.96),
+            new THREE.Vector2(0.24, -0.74),
+            new THREE.Vector2(0.21, -0.25),
+            new THREE.Vector2(0.23, 0.35),
+            new THREE.Vector2(0.26, 0.78),
+            new THREE.Vector2(0.34, 0.94),
+            new THREE.Vector2(0.01, 1.02)
+          ];
+          const femurGeo = new THREE.LatheGeometry(femurPts, 32);
+          addPart(femurGeo, mat, [0, 0, 0], [0, 0, 0], [1.18, 1, 0.78]);
+
+          // Cabeza femoral medial y cuarto trocánter esculpidos con TubeGeometry
+          const headCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0.0, 0.86, 0),
+            new THREE.Vector3(-0.26, 0.92, 0),
+            new THREE.Vector3(-0.44, 0.96, 0)
+          ]);
+          addPart(new THREE.TubeGeometry(headCurve, 16, 0.19, 16, false), mat);
+
+          const trochanterCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0.0, 0.35, 0.14),
+            new THREE.Vector3(-0.18, 0.12, 0.18),
+            new THREE.Vector3(-0.12, -0.12, 0.14)
+          ]);
+          addPart(new THREE.TubeGeometry(trochanterCurve, 14, 0.075, 10, false), mat);
+        }
+
+        document.getElementById("specimenHud").textContent = SPECIMENS_CATALOG[key].hud;
+        rebuildHotspotPins();
+        renderHotspotList();
+      }
+
+      function rebuildHotspotPins() {
+        const overlay = document.getElementById("hotspotsOverlay");
+        overlay.innerHTML = "";
+        hotspotPins = [];
+
+        const spec = SPECIMENS_CATALOG[state.specimen];
+        spec.hotspots.forEach((hs, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `hotspot-pin-3d ${state.selectedHotspot === idx ? "selected" : ""}`;
+          btn.textContent = String(idx + 1);
+          btn.title = hs.title[state.lang];
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            selectHotspot(idx);
+          });
+          overlay.appendChild(btn);
+          hotspotPins.push({ el: btn, pos: new THREE.Vector3(...hs.pos), idx });
+        });
+      }
+
+      function selectHotspot(idx) {
+        state.selectedHotspot = idx;
+        state.autoRotate = false;
+        if (controls) controls.autoRotate = false;
+        const autoBtn = document.getElementById("toggleAutoRotate");
+        autoBtn.classList.remove("active");
+        autoBtn.textContent = `${t("btnAutoRotate")}: OFF`;
+
+        const hs = SPECIMENS_CATALOG[state.specimen].hotspots[idx];
+        if (hs && camera && controls) {
+          camera.position.set(...hs.camPos);
+          controls.target.set(...hs.pos);
+          controls.update();
+        }
+        renderHotspotList();
+      }
+
+      function updateProjectedHotspots() {
+        if (!camera || !renderer || hotspotPins.length === 0) return;
+        const container = document.getElementById("threeContainer");
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+
+        hotspotPins.forEach((pin) => {
+          const proj = pin.pos.clone().project(camera);
+          const x = (proj.x * 0.5 + 0.5) * w;
+          const y = (-proj.y * 0.5 + 0.5) * h;
+          pin.el.style.left = `${x}px`;
+          pin.el.style.top = `${y}px`;
+          pin.el.classList.toggle("selected", pin.idx === state.selectedHotspot);
+          pin.el.classList.toggle("occluded", proj.z > 1);
+        });
+      }
+
+      function renderHotspotList() {
+        const spec = SPECIMENS_CATALOG[state.specimen];
+        const listEl = document.getElementById("hotspotList");
+        listEl.innerHTML = spec.hotspots
+          .map(
+            (hs, idx) => `
+            <div class="hotspot-item ${state.selectedHotspot === idx ? "selected" : ""}" data-hs-idx="${idx}">
+              <span class="hotspot-num">${idx + 1}</span>
+              <span style="font-size: 0.85rem; font-weight: 600;">${hs.title[state.lang]}</span>
+            </div>
+          `
+          )
+          .join("");
+
+        listEl.querySelectorAll(".hotspot-item").forEach((item) => {
+          item.addEventListener("click", () => {
+            selectHotspot(Number(item.dataset.hsIdx));
+          });
+        });
+
+        const current = spec.hotspots[state.selectedHotspot] || spec.hotspots[0];
+        document.getElementById("hsTitle").textContent = current.title[state.lang];
+        document.getElementById("hsDesc").textContent = current.desc[state.lang];
+        document.getElementById("hsRef").textContent = `📖 ${current.ref}`;
+      }
+
+      function animateThree() {
+        requestAnimationFrame(animateThree);
+        if (state.activeTab !== "mod2" || !renderer || !scene || !camera) return;
+        if (controls) controls.update();
+        renderer.render(scene, camera);
+        updateProjectedHotspots();
+      }
+
+      /* --------------------------------------------------------------------
+         9. MÓDULO 3: MAPAMUNDI INTERACTIVO CON LEAFLET.JS + CAPAS GEOJSON
+            CONTINENTALES GARANTIZADAS + TESELAS CARTO/OSM + PALEOGEOGRAFÍA
+         -------------------------------------------------------------------- */
+      let leafletMap = null;
+      let baseTileLayer = null;
+      let vectorContinentsLayer = null;
+      let markersLayer = null;
+      let driftLayerGroup = null;
+
+      // Capa base vectorial GeoJSON de contornos continentales modernos para garantizar
+      // visibilidad completa del mapamundi incluso si algún servidor de teselas tarda o falla.
+      const MODERN_CONTINENTS_GEOJSON = {
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { name: "North America" },
+            geometry: {
+              type: "Polygon",
+              coordinates: [[
+                [-168, 66], [-140, 70], [-95, 72], [-78, 62], [-60, 48],
+                [-76, 26], [-84, 10], [-96, 16], [-105, 22], [-117, 32],
+                [-125, 48], [-152, 59], [-168, 66]
+              ]]
+            }
+          },
+          {
+            type: "Feature",
+            properties: { name: "South America" },
+            geometry: {
+              type: "Polygon",
+              coordinates: [[
+                [-81, 10], [-72, 12], [-50, 1], [-35, -6], [-48, -24],
+                [-65, -42], [-68, -55], [-75, -52], [-72, -32], [-78, -4], [-81, 10]
+              ]]
+            }
+          },
+          {
+            type: "Feature",
+            properties: { name: "Europe" },
+            geometry: {
+              type: "Polygon",
+              coordinates: [[
+                [-10, 36], [-9, 44], [5, 48], [6, 54], [10, 58],
+                [28, 70], [42, 65], [38, 45], [26, 36], [12, 38], [-10, 36]
+              ]]
+            }
+          },
+          {
+            type: "Feature",
+            properties: { name: "Africa" },
+            geometry: {
+              type: "Polygon",
+              coordinates: [[
+                [-17, 15], [-13, 28], [-5, 36], [11, 37], [32, 31],
+                [43, 12], [51, 11], [40, -10], [35, -24], [18, -34],
+                [12, -17], [9, 4], [-8, 5], [-17, 15]
+              ]]
+            }
+          },
+          {
+            type: "Feature",
+            properties: { name: "Asia" },
+            geometry: {
+              type: "Polygon",
+              coordinates: [[
+                [42, 42], [42, 65], [70, 70], [140, 70], [170, 65],
+                [142, 42], [122, 32], [106, 10], [98, 16], [78, 8],
+                [68, 24], [56, 26], [48, 30], [42, 42]
+              ]]
+            }
+          },
+          {
+            type: "Feature",
+            properties: { name: "Australia" },
+            geometry: {
+              type: "Polygon",
+              coordinates: [[
+                [114, -22], [131, -12], [142, -11], [153, -28], [148, -38],
+                [132, -32], [115, -34], [114, -22]
+              ]]
+            }
+          }
+        ]
+      };
+
+      const PERIOD_COLORS = {
+        triassic: "#e07a5f",
+        jurassic: "#10b981",
+        cretaceous: "#f59e0b"
+      };
+
+      function initLeafletMap() {
+        const mapEl = document.getElementById("leafletMap");
+        if (!mapEl || typeof L === "undefined") return;
+
+        leafletMap = L.map("leafletMap", {
+          center: [18, 10],
+          zoom: 2,
+          minZoom: 1,
+          maxZoom: 10,
+          worldCopyJump: true
+        });
+
+        vectorContinentsLayer = L.layerGroup().addTo(leafletMap);
+        driftLayerGroup = L.layerGroup().addTo(leafletMap);
+        markersLayer = L.layerGroup().addTo(leafletMap);
+
+        updateLeafletTiles();
+        renderVectorContinents();
+        renderLeafletMarkers();
+      }
+
+      function updateLeafletTiles() {
+        if (!leafletMap) return;
+        if (baseTileLayer) {
+          leafletMap.removeLayer(baseTileLayer);
+        }
+
+        const isDark = state.theme === "dark";
+        const tileUrl = isDark
+          ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+
+        baseTileLayer = L.tileLayer(tileUrl, {
+          attribution: "&copy; OpenStreetMap &copy; CARTO",
+          subdomains: "abcd",
+          maxZoom: 18
+        });
+
+        baseTileLayer.on("tileerror", () => {
+          // Si alguna tesela remota falla, la capa vectorial GeoJSON garantiza la visualización del mapa
+          renderVectorContinents();
+        });
+
+        baseTileLayer.addTo(leafletMap);
+        renderVectorContinents();
+      }
+
+      function renderVectorContinents() {
+        if (!vectorContinentsLayer) return;
+        vectorContinentsLayer.clearLayers();
+
+        const isDark = state.theme === "dark";
+        const geoStyle = {
+          color: isDark ? "#475569" : "#64748b",
+          weight: 1.4,
+          fillColor: isDark ? "#1e293b" : "#cbd5e1",
+          fillOpacity: state.driftOverlay === "none" ? 0.55 : 0.22
+        };
+
+        L.geoJSON(MODERN_CONTINENTS_GEOJSON, { style: geoStyle }).addTo(vectorContinentsLayer);
+      }
+
+      function createBoneDivIcon(period, isSelected) {
+        const color = PERIOD_COLORS[period] || "#d97706";
+        const size = isSelected ? 32 : 24;
+        return L.divIcon({
+          className: "custom-fossil-marker",
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+          html: `<div style="
+            width:${size}px;height:${size}px;border-radius:50%;
+            background:${color};border:2.5px solid #ffffff;
+            box-shadow:0 0 ${isSelected ? 16 : 8}px ${color};
+            display:flex;align-items:center;justify-content:center;
+            font-size:${isSelected ? 14 : 11}px;color:#fff;font-weight:bold;">🦴</div>`
+        });
+      }
+
+      function renderLeafletMarkers() {
+        if (!markersLayer) return;
+        markersLayer.clearLayers();
+
+        const filtered =
+          state.periodFilter === "all"
+            ? DIG_SITES
+            : DIG_SITES.filter((s) => s.period === state.periodFilter);
+
+        filtered.forEach((site) => {
+          const isSelected = site.id === state.selectedSiteId;
+          const marker = L.marker([site.lat, site.lon], {
+            icon: createBoneDivIcon(site.period, isSelected)
+          });
+
+          marker.bindPopup(`
+            <div style="font-family:sans-serif;min-width:195px;">
+              <strong style="color:#d97706;font-size:13px;">${site.name}</strong><br/>
+              <em style="font-size:12px;">${site.taxa}</em><br/>
+              <span style="font-size:11px;opacity:0.85;">${site.formation}</span>
+            </div>
+          `);
+
+          marker.on("click", () => {
+            selectDigSite(site.id, false);
+          });
+
+          marker.addTo(markersLayer);
+        });
+      }
+
+      function updateDriftOverlay() {
+        if (!driftLayerGroup) return;
+        driftLayerGroup.clearLayers();
+        renderVectorContinents();
+
+        if (state.driftOverlay === "pangea") {
+          L.polygon(
+            [
+              [55, -45], [62, 25], [35, 45], [10, 25], [-55, 15],
+              [-65, -35], [-25, -55], [15, -45]
+            ],
+            { color: "#e07a5f", fillColor: "#e07a5f", fillOpacity: 0.25, weight: 2.5, dashArray: "6,4" }
+          )
+            .bindTooltip("Supercontinente Pangea (220 Ma)")
+            .addTo(driftLayerGroup);
+
+          L.polygon(
+            [[25, 25], [35, 85], [5, 95], [-5, 35]],
+            { color: "#06b6d4", fillColor: "#06b6d4", fillOpacity: 0.28, weight: 2 }
+          )
+            .bindTooltip("Océano Paleotetis / Tetis")
+            .addTo(driftLayerGroup);
+        } else if (state.driftOverlay === "jurassic") {
+          L.polygon(
+            [[65, -95], [68, 65], [35, 85], [25, -25], [32, -85]],
+            { color: "#10b981", fillColor: "#10b981", fillOpacity: 0.25, weight: 2.5 }
+          )
+            .bindTooltip("Laurasia (150 Ma)")
+            .addTo(driftLayerGroup);
+
+          L.polygon(
+            [[10, -65], [15, 45], [-45, 55], [-60, -45]],
+            { color: "#d97706", fillColor: "#d97706", fillOpacity: 0.25, weight: 2.5 }
+          )
+            .bindTooltip("Gondwana (150 Ma)")
+            .addTo(driftLayerGroup);
+        } else if (state.driftOverlay === "cretaceous") {
+          L.polygon(
+            [[65, -112], [65, -95], [28, -92], [28, -106]],
+            { color: "#38bdf8", fillColor: "#38bdf8", fillOpacity: 0.36, weight: 2 }
+          )
+            .bindTooltip("Mar Interior Occidental (70 Ma)")
+            .addTo(driftLayerGroup);
+
+          L.polygon(
+            [[52, -10], [54, 42], [32, 48], [30, -8]],
+            { color: "#38bdf8", fillColor: "#38bdf8", fillOpacity: 0.34, weight: 2 }
+          )
+            .bindTooltip("Archipiélago Europeo y Mar de Tetis (70 Ma)")
+            .addTo(driftLayerGroup);
+        }
+      }
+
+      function selectDigSite(siteId, panToSite = true) {
+        state.selectedSiteId = siteId;
+        renderSiteChips();
+        renderSiteDossier();
+        renderLeafletMarkers();
+
+        const site = DIG_SITES.find((s) => s.id === siteId);
+        if (site && leafletMap && panToSite) {
+          leafletMap.flyTo([site.lat, site.lon], 4, { duration: 1.0 });
+        }
+      }
+
+      function renderSiteChips() {
+        const container = document.getElementById("siteChips");
+        const filtered =
+          state.periodFilter === "all"
+            ? DIG_SITES
+            : DIG_SITES.filter((s) => s.period === state.periodFilter);
+
+        container.innerHTML = filtered
+          .map(
+            (s) => `
+            <button type="button" class="site-chip ${s.id === state.selectedSiteId ? "active" : ""}" data-site="${s.id}">
+              🦴 ${s.name}
+            </button>
+          `
+          )
+          .join("");
+
+        container.querySelectorAll(".site-chip").forEach((btn) => {
+          btn.addEventListener("click", () => selectDigSite(btn.dataset.site, true));
+        });
+      }
+
+      function renderSiteDossier() {
+        const site = DIG_SITES.find((s) => s.id === state.selectedSiteId) || DIG_SITES[0];
+        document.getElementById("siteSpecies").textContent = site.name;
+        document.getElementById("siteLocation").textContent = `🌍 ${site.country[state.lang]}`;
+        document.getElementById("siteCoords").textContent = `${site.lat.toFixed(2)}°, ${site.lon.toFixed(2)}°`;
+        document.getElementById("siteFormation").textContent = site.formation;
+        document.getElementById("siteLithology").textContent = site.lithology[state.lang];
+        document.getElementById("siteTaxa").textContent = site.taxa;
+        document.getElementById("siteDiscoverers").textContent = site.discoverers;
+        document.getElementById("siteMuseum").textContent = site.museum;
+        document.getElementById("siteNotes").textContent = site.notes[state.lang];
+        document.getElementById("siteCitation").textContent = `📖 ${site.citation}`;
+      }
+
+      /* --------------------------------------------------------------------
+         10. GAMIFICACIÓN (QUIZZES E INSIGNIAS)
+         -------------------------------------------------------------------- */
+      function renderAllQuizzes() {
+        ["mod1", "mod2", "mod3"].forEach((modKey) => {
+          const container = document.getElementById(`quiz-${modKey}`);
+          const qData = QUIZZES[modKey];
+          const answers = state.quizAnswers[modKey];
+
+          let html = `
+            <div class="card-header">
+              <h3 class="card-title">🎓 <span>${t("quizTitle")}</span></h3>
+            </div>
+          `;
+
+          qData.questions.forEach((qObj, qIdx) => {
+            html += `<div class="quiz-question-block">
+              <div class="quiz-q-text">${qIdx + 1}. ${qObj.q[state.lang]}</div>
+              <div class="quiz-options">`;
+
+            qObj.opts[state.lang].forEach((optText, oIdx) => {
+              const isSel = answers[qIdx] === oIdx;
+              html += `<button type="button" class="quiz-opt-btn ${isSel ? "selected" : ""}" data-mod="${modKey}" data-q="${qIdx}" data-o="${oIdx}">${optText}</button>`;
+            });
+
+            html += `</div></div>`;
+          });
+
+          html += `
+            <div class="quiz-footer">
+              <button type="button" class="submit-quiz-btn" data-eval="${modKey}">${t("quizSubmit")}</button>
+              <div class="quiz-feedback" id="feedback-${modKey}"></div>
+            </div>
+          `;
+
+          container.innerHTML = html;
+
+          container.querySelectorAll(".quiz-opt-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.quizAnswers[btn.dataset.mod][Number(btn.dataset.q)] = Number(btn.dataset.o);
+              renderAllQuizzes();
+            });
+          });
+
+          container.querySelector(".submit-quiz-btn").addEventListener("click", () => evaluateQuiz(modKey));
+        });
+      }
+
+      function evaluateQuiz(modKey) {
+        const qData = QUIZZES[modKey];
+        const answers = state.quizAnswers[modKey];
+        const container = document.getElementById(`quiz-${modKey}`);
+        let score = 0;
+
+        qData.questions.forEach((qObj, qIdx) => {
+          const chosen = answers[qIdx];
+          const buttons = container.querySelectorAll(`.quiz-opt-btn[data-q="${qIdx}"]`);
+          buttons.forEach((btn, oIdx) => {
+            btn.classList.remove("correct", "wrong");
+            if (oIdx === qObj.ans) btn.classList.add("correct");
+            else if (chosen === oIdx && chosen !== qObj.ans) btn.classList.add("wrong");
+          });
+          if (chosen === qObj.ans) score++;
+        });
+
+        const fb = document.getElementById(`feedback-${modKey}`);
+        if (score === 3) {
+          state.unlockedBadges[qData.badgeId] = true;
+          document.getElementById(qData.badgeId).classList.add("unlocked");
+          const unlockedCount = Object.values(state.unlockedBadges).filter(Boolean).length;
+          document.getElementById("badgeCountLabel").textContent = `${unlockedCount}/3`;
+          document.getElementById("badgesDrawer").classList.remove("collapsed");
+          fb.style.color = "var(--accent-emerald)";
+          fb.textContent = t("quizSuccess");
+        } else {
+          fb.style.color = "var(--accent-ochre)";
+          fb.textContent = t("quizPartial").replace("{score}", String(score));
+        }
+      }
+
+      /* --------------------------------------------------------------------
+         11. TRADUCCIÓN GLOBAL Y EVENTOS DE INTERFAZ
+         -------------------------------------------------------------------- */
+      function applyTranslations() {
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (key === "themeLight" || key === "themeDark") {
+            el.textContent = state.theme === "dark" ? t("themeLight") : t("themeDark");
+          } else if (key === "btnAutoRotate") {
+            el.textContent = `${t("btnAutoRotate")}: ${state.autoRotate ? "ON" : "OFF"}`;
+          } else if (key === "btnXray") {
+            el.textContent = `${t("btnXray")}: ${state.xrayMode ? "ON" : "OFF"}`;
+          } else if (key === "btnScale") {
+            el.textContent = `${t("btnScale")}: ${state.showGrid ? "ON" : "OFF"}`;
+          } else {
+            el.textContent = t(key);
+          }
+        });
+
+        initBiodiversityChart();
+        updateChronoUI();
+        renderHotspotList();
+        renderSiteChips();
+        renderSiteDossier();
+        renderAllQuizzes();
+      }
+
+      function bindUIEvents() {
+        document.querySelectorAll(".lang-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.lang = btn.dataset.lang;
+            document.querySelectorAll(".lang-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            applyTranslations();
+          });
+        });
+
+        document.getElementById("badgeDrawerBtn").addEventListener("click", () => {
+          document.getElementById("badgesDrawer").classList.toggle("collapsed");
+        });
+
+        document.getElementById("themeToggle").addEventListener("click", () => {
+          state.theme = state.theme === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", state.theme);
+          document.getElementById("themeIcon").textContent = state.theme === "dark" ? "☀️" : "🌙";
+          applyTranslations();
+          updateLeafletTiles();
+        });
+
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.activeTab = btn.dataset.tab;
+            document.querySelectorAll(".tab-btn").forEach((b) => {
+              b.classList.remove("active");
+              b.setAttribute("aria-selected", "false");
+            });
+            btn.classList.add("active");
+            btn.setAttribute("aria-selected", "true");
+
+            document.querySelectorAll(".module-section").forEach((sec) => sec.classList.remove("active"));
+            document.getElementById(state.activeTab).classList.add("active");
+
+            if (state.activeTab === "mod2" && renderer && camera) {
+              const container = document.getElementById("threeContainer");
+              if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+              }
+            } else if (state.activeTab === "mod3" && leafletMap) {
+              setTimeout(() => {
+                leafletMap.invalidateSize();
+                renderVectorContinents();
+                renderLeafletMarkers();
+              }, 80);
+            }
+          });
+        });
+
+        const maSlider = document.getElementById("maSlider");
+        maSlider.addEventListener("input", () => {
+          state.ma = Number(maSlider.value);
+          updateChronoUI();
+        });
+
+        document.querySelectorAll(".era-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.ma = Number(btn.dataset.ma);
+            maSlider.value = String(state.ma);
+            updateChronoUI();
+          });
+        });
+
+        document.querySelectorAll("[data-specimen]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.specimen = btn.dataset.specimen;
+            state.selectedHotspot = 0;
+            document.querySelectorAll("[data-specimen]").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            if (camera && controls) {
+              camera.position.set(2.35, 1.35, 2.65);
+              controls.target.set(0, 0, 0);
+              controls.update();
+            }
+            buildSpecimenMesh(state.specimen);
+          });
+        });
+
+        document.getElementById("toggleAutoRotate").addEventListener("click", (e) => {
+          state.autoRotate = !state.autoRotate;
+          if (controls) controls.autoRotate = state.autoRotate;
+          e.currentTarget.classList.toggle("active", state.autoRotate);
+          applyTranslations();
+        });
+
+        document.getElementById("toggleXray").addEventListener("click", (e) => {
+          state.xrayMode = !state.xrayMode;
+          e.currentTarget.classList.toggle("active", state.xrayMode);
+          buildSpecimenMesh(state.specimen);
+          applyTranslations();
+        });
+
+        document.getElementById("toggleGrid").addEventListener("click", (e) => {
+          state.showGrid = !state.showGrid;
+          if (gridHelper) gridHelper.visible = state.showGrid;
+          e.currentTarget.classList.toggle("active", state.showGrid);
+          applyTranslations();
+        });
+
+        document.querySelectorAll("[data-period-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.periodFilter = btn.dataset.periodFilter;
+            document.querySelectorAll("[data-period-filter]").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            renderLeafletMarkers();
+            renderSiteChips();
+          });
+        });
+
+        document.querySelectorAll("[data-drift]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.driftOverlay = btn.dataset.drift;
+            document.querySelectorAll("[data-drift]").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            updateDriftOverlay();
+          });
+        });
+
+        window.addEventListener("resize", () => {
+          if (renderer && camera) {
+            const container = document.getElementById("threeContainer");
+            if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+              camera.aspect = container.clientWidth / container.clientHeight;
+              camera.updateProjectionMatrix();
+              renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+          }
+          if (leafletMap) {
+            leafletMap.invalidateSize();
+          }
+        });
+      }
+
+      window.addEventListener("load", () => {
+        bindUIEvents();
+        initBiodiversityChart();
+        initThreeLab();
+        initLeafletMap();
+        applyTranslations();
+        animateThree();
+      });
+    })();
+  </script>
+</body>
+</html>
