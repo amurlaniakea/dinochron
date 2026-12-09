@@ -77,3 +77,9 @@ test('index.html exposes window.dinochronMap and hooks mod3 tab', () => {
   assert.ok(html.includes('window.dinochronMap = leafletMap'), 'Missing window.dinochronMap exposure');
   assert.ok(html.includes('data-tab="mod3"') && html.includes('invalidateSize()'), 'Missing mod3 invalidateSize hook');
 });
+test('bibliography references are wrapped in a closed details accordion', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const m = html.match(/<details\b[^>]*class="[^"]*refs-accordion[^"]*"[^>]*>/);
+  assert.ok(m, 'Missing refs-accordion details element');
+  assert.ok(!/\bopen\b/i.test(m[0]), 'refs-accordion details should start collapsed');
+});
