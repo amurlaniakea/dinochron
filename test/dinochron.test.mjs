@@ -72,3 +72,8 @@ test('index.html exposes window.dinochronMap and hooks mod3 tab', () => {
   assert.ok(html.includes('window.dinochronMap = leafletMap'), 'Missing window.dinochronMap exposure');
   assert.ok(html.includes('data-tab="mod3"') && html.includes('invalidateSize()'), 'Missing mod3 invalidateSize hook');
 });
+test('index.html exposes window.dinochronMap and hooks mod3 tab', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.ok(html.includes('window.dinochronMap = leafletMap'), 'Missing window.dinochronMap exposure');
+  assert.ok(html.includes('data-tab="mod3"') && html.includes('invalidateSize()'), 'Missing mod3 invalidateSize hook');
+});
