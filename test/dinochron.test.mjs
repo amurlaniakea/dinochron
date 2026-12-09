@@ -67,3 +67,8 @@ test('connect-sites-extra renders and filters site list in mock DOM', () => {
   vm.runInNewContext(fs.readFileSync('scripts/connect-sites-extra.js', 'utf8'), ctx, { filename: 'connect-sites-extra.js' });
   assert.ok(items.join('').includes('Las Hoyas'));
 });
+test('index.html exposes window.dinochronMap and hooks mod3 tab', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.ok(html.includes('window.dinochronMap = leafletMap'), 'Missing window.dinochronMap exposure');
+  assert.ok(html.includes('data-tab="mod3"') && html.includes('invalidateSize()'), 'Missing mod3 invalidateSize hook');
+});
