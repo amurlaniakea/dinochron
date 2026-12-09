@@ -43,3 +43,10 @@ test('extra excavation sites have valid coords and references', () => {
     assert.ok(typeof s.reference === 'string' && s.reference.length > 0);
   }
 });
+test('extra excavation sites include Spain and Portugal sites', () => {
+  const ctx = { window: {} };
+  vm.runInNewContext(fs.readFileSync('scripts/dinochron-sites-extra.js', 'utf8'), ctx, { filename: 'dinochron-sites-extra.js' });
+  const text = JSON.stringify(ctx.window.DINOCHRON_EXTRA_SITES).toLowerCase();
+  assert.ok(text.includes('cuenca'), 'Missing Spain (Cuenca) site');
+  assert.ok(text.includes('lourinha') || text.includes('portugal'), 'Missing Portugal site');
+});
