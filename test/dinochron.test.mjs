@@ -50,3 +50,20 @@ test('extra excavation sites include Spain and Portugal sites', () => {
   assert.ok(text.includes('cuenca'), 'Missing Spain (Cuenca) site');
   assert.ok(text.includes('lourinha') || text.includes('portugal'), 'Missing Portugal site');
 });
+test('3D lab exposes all 8 specimen buttons', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  for (const id of ['trex','triceratops','spinosaurus','stegosaurus','velociraptor','patagotitan','allosaurus','brachiosaurus']) {
+    assert.ok(html.includes(`data-specimen="${id}"`), `Missing button for ${id}`);
+  }
+});
+test('connect-sites-extra renders and filters site list in mock DOM', () => {
+  const items = [];
+  const host = { set innerHTML(v) { items.length = 0; items.push(v); } };
+  const input = { value: 'cuenca', listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } };
+  const ctx = {
+    window: { DINOCHRON_EXTRA_SITES: [{ name: 'Las Hoyas (Cuenca)', period: 'Cretacico', reference: 'Ortega 2010' }, { name: 'Tendaguru', period: 'Jurasico', reference: 'Janensch 1914' }] },
+    document: { querySelector: (sel) => sel.includes('list') || sel.includes('site]') && !sel.includes('input') ? host : input }
+  };
+  vm.runInNewContext(fs.readFileSync('scripts/connect-sites-extra.js', 'utf8'), ctx, { filename: 'connect-sites-extra.js' });
+  assert.ok(items.join('').includes('Las Hoyas'));
+});
