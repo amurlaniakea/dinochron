@@ -83,3 +83,10 @@ test('bibliography references are wrapped in a closed details accordion', () => 
   assert.ok(m, 'Missing refs-accordion details element');
   assert.ok(!/\bopen\b/i.test(m[0]), 'refs-accordion details should start collapsed');
 });
+
+test('README.md includes Installation, Usage, and Contact sections', () => {
+  const readme = fs.readFileSync('README.md', 'utf8');
+  assert.ok(readme.includes('## Instalación'), 'Missing Instalación section');
+  assert.ok(readme.includes('## Modo de uso'), 'Missing Modo de uso section');
+  assert.ok(readme.includes('## Contacto'), 'Missing Contacto section');
+});
