@@ -9,12 +9,6 @@ Portal educativo interactivo de paleontología con visualización 3D (**Three.js
 
 ![Captura de DinoChron en GitHub Pages](docs/dinochron-pages.png)
 
-Para generar `docs/dinochron-pages.png` desde WSL2:
-
-```bash
-mkdir -p docs && npx --yes playwright screenshot --viewport-size="1366,768" [https://amurlaniakea.github.io/dinochron/](https://amurlaniakea.github.io/dinochron/) docs/dinochron-pages.png
-```
-
 ## Módulos y características
 
 - **Laboratorio 3D (8 especímenes):** *Tyrannosaurus rex* (`trex`), *Triceratops horridus* (`triceratops`), *Spinosaurus aegyptiacus* (`spinosaurus`), *Stegosaurus stenops* (`stegosaurus`), *Velociraptor mongoliensis* (`velociraptor`), *Patagotitan mayorum* (`patagotitan`), *Allosaurus fragilis* (`allosaurus`) y *Brachiosaurus altithorax* (`brachiosaurus`), con auto-rotación, rayos X y rejilla métrica.
