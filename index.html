@@ -1773,6 +1773,20 @@
             (LatheGeometry, ExtrudeGeometry, TubeGeometry y BufferGeometry)
          -------------------------------------------------------------------- */
       const SPECIMENS_CATALOG = {
+        allosaurus: {
+          hud: "USNM 4734 · Cráneo: ~0.85 m · Longitud: ~8.5–9.7 m · Morrison Fm. (155–150 Ma)",
+          hotspots: [
+            { pos: [0.42, 0.45, 0.22], camPos: [1.5, 1.0, 2.0], title: { es: "1. Crestas Lagrimales", en: "1. Lacrimal Crests", fr: "1. Crêtes Lacrymales" }, desc: { es: "Relieves óseos sobre las órbitas con función de exhibición y refuerzo craneal.", en: "Bony projections above the orbits for display and cranial reinforcement.", fr: "Saillies osseuses au-dessus des orbites pour la parade et le renfort crânien." }, ref: "Madsen, J. H. Jr. (1976). Utah Geol. Surv. Bull. 109." },
+            { pos: [0.62, 0.12, 0.18], camPos: [1.7, 0.6, 1.9], title: { es: "2. Dentición Aserrada", en: "2. Serrated Dentition", fr: "2. Dentition Dentelée" }, desc: { es: "Dientes recurvados comprimidos lateralmente adaptados a cortes profundos.", en: "Laterally compressed recurved teeth adapted for slashing bites.", fr: "Dents recourbées comprimées latéralement adaptées aux morsures tranchantes." }, ref: "Madsen, J. H. Jr. (1976). Utah Geol. Surv. Bull. 109." }
+          ]
+        },
+        brachiosaurus: {
+          hud: "FMNH P 25107 · Húmero: ~2.04 m · Longitud: ~18–21 m · Morrison Fm. (154–153 Ma)",
+          hotspots: [
+            { pos: [0.45, 0.35, 0.18], camPos: [1.6, 1.1, 2.2], title: { es: "1. Húmero Alargado (~2.04 m)", en: "1. Elongated Humerus (~2.04 m)", fr: "1. Humérus Allongé (~2,04 m)" }, desc: { es: "Extremidad anterior más larga que la posterior, elevando la cintura escapular.", en: "Forelimb longer than hindlimb, elevating the pectoral girdle for high browsing.", fr: "Membre antérieur plus long que le postérieur, élevant la ceinture scapulaire." }, ref: "Taylor, M. P. (2009). J. Vertebr. Paleontol. 29(3):787–806." },
+            { pos: [-0.45, 0.25, 0.18], camPos: [-1.6, 0.9, 2.2], title: { es: "2. Fémur Columnar", en: "2. Columnar Femur", fr: "2. Fémur Colonnaire" }, desc: { es: "Diáfisis robusta adaptada al soporte gravitatorio de 28–38 toneladas.", en: "Robust shaft adapted for columnar gravitational support of 28–38 tonnes.", fr: "Diaphyse robuste adaptée au soutien gravitationnel de 28–38 tonnes." }, ref: "Riggs, E. S. (1903). Am. J. Sci. 15(88):299–306." }
+          ]
+        },
         trex: {
           hud: "FMNH PR 2081 'Sue' · Cráneo real: 1.394 m · Longitud total: ~12.3 m · Hell Creek Fm. (67 Ma)",
           hotspots: [
@@ -3160,6 +3174,13 @@
           addPart(new THREE.TubeGeometry(trochanterCurve, 14, 0.075, 10, false), mat);
         }
 
+        if (key === "allosaurus") {
+          const jaw = new THREE.BoxGeometry(1.45, 0.24, 0.42); jaw.translate(0.15, 0.18, 0); addPart(jaw, mat);
+          const crest = new THREE.ConeGeometry(0.11, 0.34, 8); crest.translate(0.38, 0.44, 0.16); addPart(crest, mat);
+        } else if (key === "brachiosaurus") {
+          const hum = new THREE.CylinderGeometry(0.14, 0.20, 1.65, 12); hum.translate(0.45, 0.15, 0); addPart(hum, mat);
+          const fem = new THREE.CylinderGeometry(0.13, 0.18, 1.45, 12); fem.translate(-0.45, 0.08, 0); addPart(fem, mat);
+        }
         document.getElementById("specimenHud").textContent = SPECIMENS_CATALOG[key].hud;
         rebuildHotspotPins();
         renderHotspotList();
