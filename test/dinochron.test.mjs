@@ -90,3 +90,9 @@ test('README.md includes Installation, Usage, and Contact sections', () => {
   assert.ok(readme.includes('## Modo de uso'), 'Missing Modo de uso section');
   assert.ok(readme.includes('## Contacto'), 'Missing Contacto section');
 });
+
+test('Lo Hueco reference points to Cretaceous Research 68:49-60, not PLoS ONE', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.ok(!html.includes('0160908'), 'Stale PLoS ONE DOI for Lo Hueco');
+  assert.equal(html.split('10.1016/j.cretres.2016.08.001').length - 1, 2, 'Expected bibliography + site citation');
+});
