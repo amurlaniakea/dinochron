@@ -1424,6 +1424,7 @@
           lblDiscoverers: "Descubridores:",
           lblMuseum: "Repositorio / ID:",
           bibHeader: "Fuentes Paleontológicas y Bibliografía Primaria Citada",
+          webglError: "Tu navegador o dispositivo no permite WebGL, así que el laboratorio 3D no está disponible. El resto del portal funciona con normalidad.",
           footerNote: "Portal Educativo Abierto de Paleontología",
           quizTitle: "Desafío de Certificación del Módulo",
           quizSubmit: "Verificar Respuestas y Desbloquear Insignia",
@@ -1497,6 +1498,7 @@
           lblDiscoverers: "Discoverers:",
           lblMuseum: "Repository / ID:",
           bibHeader: "Paleontological Sources & Primary Peer-Reviewed Bibliography",
+          webglError: "Your browser or device does not support WebGL, so the 3D lab is unavailable. The rest of the portal works normally.",
           footerNote: "Open Educational Paleontology Portal",
           quizTitle: "Module Certification Challenge",
           quizSubmit: "Verify Answers & Unlock Badge",
@@ -1570,6 +1572,7 @@
           lblDiscoverers: "Découvreurs :",
           lblMuseum: "Musée / Catalogue :",
           bibHeader: "Sources Paléontologiques et Bibliographie Primaire Citée",
+          webglError: "Votre navigateur ou appareil ne prend pas en charge WebGL : le laboratoire 3D est indisponible. Le reste du portail fonctionne normalement.",
           footerNote: "Portail Éducatif Ouvert de Paléontologie",
           quizTitle: "Défi de Certification du Module",
           quizSubmit: "Vérifier et Débloquer le Badge",
@@ -2845,7 +2848,20 @@
         camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
         camera.position.set(2.35, 1.35, 2.65);
 
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        try {
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        } catch (err) {
+          console.warn("[DinoChron] WebGL no disponible:", err);
+          renderer = null;
+          const fallback = document.createElement("p");
+          fallback.className = "webgl-fallback";
+          fallback.setAttribute("role", "status");
+          fallback.setAttribute("data-i18n", "webglError");
+          fallback.style.cssText = "padding:1.5rem;text-align:center;";
+          fallback.textContent = t("webglError");
+          container.insertBefore(fallback, container.firstChild);
+          return;
+        }
         renderer.setSize(w, h);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.shadowMap.enabled = true;
@@ -2934,7 +2950,12 @@
       function buildSpecimenMesh(key) {
         if (!specimenGroup) return;
         while (specimenGroup.children.length > 0) {
-          specimenGroup.remove(specimenGroup.children[0]);
+          const child = specimenGroup.children[0];
+          specimenGroup.remove(child);
+          // Libera la memoria de GPU de las geometrías (los materiales son compartidos y se conservan).
+          child.traverse((obj) => {
+            if (obj.geometry) obj.geometry.dispose();
+          });
         }
 
         const mat = state.xrayMode ? xrayMaterial : boneMaterial;
@@ -3864,12 +3885,21 @@
       }
 
       window.addEventListener("load", () => {
-        bindUIEvents();
-        initBiodiversityChart();
-        initThreeLab();
-        initLeafletMap();
-        applyTranslations();
-        animateThree();
+        // Cada módulo arranca aislado: si uno falla (p. ej. sin WebGL o sin red para Leaflet),
+        // el resto del portal sigue funcionando.
+        const safeInit = (name, fn) => {
+          try {
+            fn();
+          } catch (err) {
+            console.error(`[DinoChron] Falló la inicialización de ${name}:`, err);
+          }
+        };
+        safeInit("interfaz", bindUIEvents);
+        safeInit("gráficas", initBiodiversityChart);
+        safeInit("laboratorio 3D", initThreeLab);
+        safeInit("mapa", initLeafletMap);
+        safeInit("traducciones", applyTranslations);
+        safeInit("animación 3D", animateThree);
       });
     })();
   </script>

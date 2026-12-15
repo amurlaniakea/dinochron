@@ -91,3 +91,14 @@ test('README.md includes Installation, Usage, and Contact sections', () => {
   assert.ok(readme.includes('## Modo de uso'), 'Missing Modo de uso section');
   assert.ok(readme.includes('## Contacto'), 'Missing Contacto section');
 });
+
+test('3D lab: WebGL failure is handled, geometries are disposed and modules start isolated', () => {
+  assert.ok(/try\s*\{\s*renderer = new THREE\.WebGLRenderer/.test(html), 'WebGLRenderer must be created inside try/catch');
+  assert.ok(html.includes('geometry.dispose()'), 'Geometries must be disposed when rebuilding a specimen');
+  assert.ok(html.includes('safeInit("laboratorio 3D", initThreeLab)'), 'initThreeLab must start through safeInit');
+  for (const lang of ['es', 'en', 'fr']) {
+    const block = html.slice(html.indexOf(`${lang}: {`, html.indexOf('const I18N')));
+    assert.ok(block.includes('webglError:'), `Missing webglError for ${lang}`);
+  }
+  assert.equal(html.split('webglError:').length - 1, 3, 'webglError must exist exactly once per language');
+});
