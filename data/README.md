@@ -25,3 +25,10 @@ unzip Coastlines.zip -d entrada && unzip Rotations.zip -d entrada
 pip install pygplates shapely
 python3 tools/build-paleocoastlines.py entrada data
 ```
+
+## Contorno de respaldo de la geografía actual
+
+`ne-land-110m.geojson` es la capa *Land* 1:110m de [Natural Earth](https://www.naturalearthdata.com/)
+(dominio público), con coordenadas redondeadas a 2 decimales. Solo se dibuja si el mapa base
+(CARTO/OpenStreetMap) no carga. Se descargó de
+<https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson>.

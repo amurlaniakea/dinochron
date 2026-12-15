@@ -3379,82 +3379,6 @@
       let markersLayer = null;
       let driftLayerGroup = null;
 
-      // Capa base vectorial GeoJSON de contornos continentales modernos para garantizar
-      // visibilidad completa del mapamundi incluso si algún servidor de teselas tarda o falla.
-      const MODERN_CONTINENTS_GEOJSON = {
-        type: "FeatureCollection",
-        features: [
-          {
-            type: "Feature",
-            properties: { name: "North America" },
-            geometry: {
-              type: "Polygon",
-              coordinates: [[
-                [-168, 66], [-140, 70], [-95, 72], [-78, 62], [-60, 48],
-                [-76, 26], [-84, 10], [-96, 16], [-105, 22], [-117, 32],
-                [-125, 48], [-152, 59], [-168, 66]
-              ]]
-            }
-          },
-          {
-            type: "Feature",
-            properties: { name: "South America" },
-            geometry: {
-              type: "Polygon",
-              coordinates: [[
-                [-81, 10], [-72, 12], [-50, 1], [-35, -6], [-48, -24],
-                [-65, -42], [-68, -55], [-75, -52], [-72, -32], [-78, -4], [-81, 10]
-              ]]
-            }
-          },
-          {
-            type: "Feature",
-            properties: { name: "Europe" },
-            geometry: {
-              type: "Polygon",
-              coordinates: [[
-                [-10, 36], [-9, 44], [5, 48], [6, 54], [10, 58],
-                [28, 70], [42, 65], [38, 45], [26, 36], [12, 38], [-10, 36]
-              ]]
-            }
-          },
-          {
-            type: "Feature",
-            properties: { name: "Africa" },
-            geometry: {
-              type: "Polygon",
-              coordinates: [[
-                [-17, 15], [-13, 28], [-5, 36], [11, 37], [32, 31],
-                [43, 12], [51, 11], [40, -10], [35, -24], [18, -34],
-                [12, -17], [9, 4], [-8, 5], [-17, 15]
-              ]]
-            }
-          },
-          {
-            type: "Feature",
-            properties: { name: "Asia" },
-            geometry: {
-              type: "Polygon",
-              coordinates: [[
-                [42, 42], [42, 65], [70, 70], [140, 70], [170, 65],
-                [142, 42], [122, 32], [106, 10], [98, 16], [78, 8],
-                [68, 24], [56, 26], [48, 30], [42, 42]
-              ]]
-            }
-          },
-          {
-            type: "Feature",
-            properties: { name: "Australia" },
-            geometry: {
-              type: "Polygon",
-              coordinates: [[
-                [114, -22], [131, -12], [142, -11], [153, -28], [148, -38],
-                [132, -32], [115, -34], [114, -22]
-              ]]
-            }
-          }
-        ]
-      };
 
       const PERIOD_COLORS = {
         triassic: "#e07a5f",
@@ -3501,29 +3425,75 @@
           maxZoom: 18
         });
 
+        // El contorno de respaldo solo aparece si no llega ninguna tesela (>= 3 errores sin ninguna
+        // carga); un error suelto con el resto cargado no debe tapar el mapa base.
+        tilesFailed = false;
+        let tilesLoaded = 0;
+        let tilesErrored = 0;
+        baseTileLayer.on("tileload", () => {
+          tilesLoaded++;
+          if (tilesFailed) {
+            tilesFailed = false;
+            renderVectorContinents();
+          }
+        });
         baseTileLayer.on("tileerror", () => {
-          // Si alguna tesela remota falla, la capa vectorial GeoJSON garantiza la visualización del mapa
-          renderVectorContinents();
+          tilesErrored++;
+          if (tilesLoaded === 0 && tilesErrored >= 3 && !tilesFailed) {
+            tilesFailed = true;
+            renderVectorContinents();
+          }
         });
 
         if (state.driftOverlay === "none") baseTileLayer.addTo(leafletMap);
         renderVectorContinents();
       }
 
+      // Contorno de respaldo (Natural Earth 110m, dominio público; data/ne-land-110m.geojson).
+      // Solo se dibuja si las teselas del mapa base no cargan (sin red o CDN caído); con teselas
+      // no se superpone nada, así que la costa nunca queda desalineada al hacer zoom.
+      let tilesFailed = false;
+      let modernLandData = null;
+      let modernLandRequest = null;
+
+      function loadModernLand() {
+        if (modernLandData) return Promise.resolve(modernLandData);
+        if (!modernLandRequest) {
+          modernLandRequest = fetch("data/ne-land-110m.geojson")
+            .then((res) => {
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              return res.json();
+            })
+            .then((data) => (modernLandData = data))
+            .catch((err) => {
+              modernLandRequest = null;
+              throw err;
+            });
+        }
+        return modernLandRequest;
+      }
+
       function renderVectorContinents() {
         if (!vectorContinentsLayer) return;
         vectorContinentsLayer.clearLayers();
-        if (state.driftOverlay !== "none") return;
+        if (state.driftOverlay !== "none" || !tilesFailed) return;
 
-        const isDark = state.theme === "dark";
-        const geoStyle = {
-          color: isDark ? "#475569" : "#64748b",
-          weight: 1.4,
-          fillColor: isDark ? "#1e293b" : "#cbd5e1",
-          fillOpacity: state.driftOverlay === "none" ? 0.55 : 0.22
-        };
-
-        L.geoJSON(MODERN_CONTINENTS_GEOJSON, { style: geoStyle }).addTo(vectorContinentsLayer);
+        loadModernLand()
+          .then((data) => {
+            if (state.driftOverlay !== "none" || !tilesFailed) return;
+            vectorContinentsLayer.clearLayers();
+            const isDark = state.theme === "dark";
+            L.geoJSON(data, {
+              interactive: false,
+              style: {
+                color: isDark ? "#475569" : "#64748b",
+                weight: 0.8,
+                fillColor: isDark ? "#1e293b" : "#cbd5e1",
+                fillOpacity: 0.9
+              }
+            }).addTo(vectorContinentsLayer);
+          })
+          .catch((err) => console.warn("[DinoChron] No se pudo cargar el contorno de respaldo:", err));
       }
 
       function createBoneDivIcon(period, isSelected) {

@@ -189,3 +189,18 @@ test('paleogeography: reconstructed coastlines are valid GeoJSON and wired to th
     assert.ok(block.includes('paleoNote:') && block.includes('paleoNoteError:'), `Missing paleo notes for ${lang}`);
   }
 });
+
+test('modern-geography fallback uses Natural Earth land, not the hand-drawn mask', () => {
+  assert.ok(!html.includes('MODERN_CONTINENTS_GEOJSON'), 'Hand-drawn continents mask should be gone');
+  assert.ok(html.includes('data/ne-land-110m.geojson'), 'Fallback must load Natural Earth land');
+  const fc = JSON.parse(fs.readFileSync('data/ne-land-110m.geojson', 'utf8'));
+  assert.equal(fc.type, 'FeatureCollection');
+  assert.ok(fc.features.length >= 100, 'Expected >= 100 land polygons');
+  const vertices = fc.features.reduce((n, f) => n + f.geometry.coordinates[0].length, 0);
+  assert.ok(vertices > 5000, 'Land outline looks too coarse');
+  for (const f of fc.features) {
+    const ring = f.geometry.coordinates[0];
+    assert.deepEqual(ring[0], ring[ring.length - 1], 'Ring not closed');
+  }
+  assert.ok(fs.readFileSync('data/README.md', 'utf8').includes('Natural Earth'), 'data/README.md must credit Natural Earth');
+});
