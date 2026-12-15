@@ -128,3 +128,16 @@ test('accessibility: tabs wired to panels, keyboard support, focus-visible and r
   assert.ok(html.includes('prefers-reduced-motion: reduce'), 'Missing reduced-motion handling');
   assert.ok(html.includes('aria-live="polite"'), 'Quiz feedback should be announced');
 });
+
+test('external assets: single pinned CDN host with SRI and crossorigin=anonymous', () => {
+  const tags = [...html.matchAll(/<(?:script|link)\b[^>]*>/gi)].map((m) => m[0]);
+  const external = tags.filter((tag) => /\b(?:src|href)="https?:\/\//i.test(tag));
+  assert.ok(external.length >= 5, 'Expected the 5 library assets');
+  for (const tag of external) {
+    const url = tag.match(/\b(?:src|href)="(https?:\/\/[^"]+)"/i)[1];
+    assert.ok(url.startsWith('https://cdn.jsdelivr.net/npm/'), `Unexpected host: ${url}`);
+    assert.ok(/@\d+\.\d+\.\d+\//.test(url), `Version not pinned: ${url}`);
+    assert.ok(/\bintegrity="sha384-[A-Za-z0-9+/]+=*"/.test(tag), `Missing SRI: ${url}`);
+    assert.ok(/\bcrossorigin="anonymous"/.test(tag), `Missing crossorigin=anonymous: ${url}`);
+  }
+});
