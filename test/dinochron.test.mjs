@@ -117,3 +117,14 @@ test('quiz options are shuffled with a valid permutation and answers keep the or
   assert.ok(moved > 60, 'Option 0 should not always stay first');
   assert.ok(html.includes('const oIdx = Number(btn.dataset.o);'), 'evaluateQuiz must read the original index from data-o');
 });
+
+test('accessibility: tabs wired to panels, keyboard support, focus-visible and reduced motion', () => {
+  for (const id of ['mod1', 'mod2', 'mod3']) {
+    assert.ok(html.includes(`id="tab-${id}"`) && html.includes(`aria-controls="${id}"`), `Tab for ${id} not linked to its panel`);
+    assert.ok(html.includes(`id="${id}" class="module-section`) && html.includes(`aria-labelledby="tab-${id}"`), `Panel ${id} missing tabpanel wiring`);
+  }
+  assert.ok(html.includes('"ArrowRight"') && html.includes('"Home"') && html.includes('"End"'), 'Missing keyboard navigation for tabs');
+  assert.ok(html.includes(':focus-visible'), 'Missing :focus-visible styles');
+  assert.ok(html.includes('prefers-reduced-motion: reduce'), 'Missing reduced-motion handling');
+  assert.ok(html.includes('aria-live="polite"'), 'Quiz feedback should be announced');
+});

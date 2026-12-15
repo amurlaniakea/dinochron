@@ -367,6 +367,20 @@
       display: flex;
     }
 
+    :focus-visible {
+      outline: 3px solid var(--accent-emerald, #10b981);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
@@ -1091,7 +1105,7 @@
        ====================================================================== -->
   <main>
     <nav class="module-tabs" role="tablist">
-      <button class="tab-btn active" data-tab="mod1" role="tab" aria-selected="true">
+      <button class="tab-btn active" id="tab-mod1" data-tab="mod1" role="tab" aria-selected="true" aria-controls="mod1" tabindex="0">
         <div class="tab-icon">⏱️</div>
         <div class="tab-meta">
           <span class="tab-num" data-i18n="mod1Num">Módulo 01 · Chart.js</span>
@@ -1099,7 +1113,7 @@
         </div>
       </button>
 
-      <button class="tab-btn" data-tab="mod2" role="tab" aria-selected="false">
+      <button class="tab-btn" id="tab-mod2" data-tab="mod2" role="tab" aria-selected="false" aria-controls="mod2" tabindex="-1">
         <div class="tab-icon">🦴</div>
         <div class="tab-meta">
           <span class="tab-num" data-i18n="mod2Num">Módulo 02 · Three.js WebGL</span>
@@ -1107,7 +1121,7 @@
         </div>
       </button>
 
-      <button class="tab-btn" data-tab="mod3" role="tab" aria-selected="false">
+      <button class="tab-btn" id="tab-mod3" data-tab="mod3" role="tab" aria-selected="false" aria-controls="mod3" tabindex="-1">
         <div class="tab-icon">🌍</div>
         <div class="tab-meta">
           <span class="tab-num" data-i18n="mod3Num">Módulo 03 · Leaflet.js GIS</span>
@@ -1119,7 +1133,7 @@
     <!-- ====================================================================
          MÓDULO 1: EL CRONOVISOR DE ERAS (CHART.JS MULTIEJE + FAUNA)
          ==================================================================== -->
-    <section id="mod1" class="module-section active">
+    <section id="mod1" class="module-section active" role="tabpanel" aria-labelledby="tab-mod1">
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">⏱️ <span data-i18n="chronoHeader">Simulador Paleoambiental y Biodiversidad (252 – 66 Ma)</span></h2>
@@ -1182,7 +1196,7 @@
     <!-- ====================================================================
          MÓDULO 2: LABORATORIO DE FÓSILES 3D (THREE.JS + ORBITCONTROLS)
          ==================================================================== -->
-    <section id="mod2" class="module-section">
+    <section id="mod2" class="module-section" role="tabpanel" aria-labelledby="tab-mod2">
       <div class="split-layout">
         <div class="card">
           <div class="card-header">
@@ -1238,7 +1252,7 @@
     <!-- ====================================================================
          MÓDULO 3: MAPAMUNDI DE EXCAVACIÓN (LEAFLET.JS + DERIVA CONTINENTAL)
          ==================================================================== -->
-    <section id="mod3" class="module-section">
+    <section id="mod3" class="module-section" role="tabpanel" aria-labelledby="tab-mod3">
       <div class="split-layout">
         <div class="card">
           <div class="card-header">
@@ -2502,7 +2516,7 @@
         ma: 225,
         specimen: "trex",
         selectedHotspot: 0,
-        autoRotate: true,
+        autoRotate: !(typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
         xrayMode: false,
         showGrid: true,
         periodFilter: "all",
@@ -3691,7 +3705,7 @@
           html += `
             <div class="quiz-footer">
               <button type="button" class="submit-quiz-btn" data-eval="${modKey}">${t("quizSubmit")}</button>
-              <div class="quiz-feedback" id="feedback-${modKey}"></div>
+              <div class="quiz-feedback" id="feedback-${modKey}" role="status" aria-live="polite"></div>
             </div>
           `;
 
@@ -3796,9 +3810,11 @@
             document.querySelectorAll(".tab-btn").forEach((b) => {
               b.classList.remove("active");
               b.setAttribute("aria-selected", "false");
+              b.setAttribute("tabindex", "-1");
             });
             btn.classList.add("active");
             btn.setAttribute("aria-selected", "true");
+            btn.setAttribute("tabindex", "0");
 
             document.querySelectorAll(".module-section").forEach((sec) => sec.classList.remove("active"));
             document.getElementById(state.activeTab).classList.add("active");
@@ -3817,6 +3833,23 @@
                 renderLeafletMarkers();
               }, 80);
             }
+          });
+        });
+
+        // Teclado en las pestañas (patrón WAI-ARIA): flechas, Inicio y Fin.
+        const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+        tabButtons.forEach((btn, i) => {
+          btn.addEventListener("keydown", (e) => {
+            const last = tabButtons.length - 1;
+            let next = null;
+            if (e.key === "ArrowRight") next = i === last ? 0 : i + 1;
+            else if (e.key === "ArrowLeft") next = i === 0 ? last : i - 1;
+            else if (e.key === "Home") next = 0;
+            else if (e.key === "End") next = last;
+            if (next === null) return;
+            e.preventDefault();
+            tabButtons[next].click();
+            tabButtons[next].focus();
           });
         });
 
@@ -3919,6 +3952,10 @@
         safeInit("laboratorio 3D", initThreeLab);
         safeInit("mapa", initLeafletMap);
         safeInit("traducciones", applyTranslations);
+        safeInit("movimiento reducido", () => {
+          const autoBtn = document.getElementById("toggleAutoRotate");
+          if (autoBtn) autoBtn.classList.toggle("active", state.autoRotate);
+        });
         safeInit("animación 3D", animateThree);
       });
     })();
