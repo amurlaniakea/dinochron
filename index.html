@@ -33,6 +33,7 @@
       --accent-ochre: #d97706;
       --accent-terracotta: #e07a5f;
       --accent-emerald: #10b981;
+      --map-ocean: #0c1322;
       --accent-green-sig: #22c55e;
       --accent-purple: #a855f7;
       --accent-cyan: #06b6d4;
@@ -56,6 +57,7 @@
       --accent-ochre: #b45309;
       --accent-terracotta: #c2410c;
       --accent-emerald: #059669;
+      --map-ocean: #cfe2f0;
       --accent-green-sig: #16a34a;
       --accent-purple: #9333ea;
       --accent-cyan: #0891b2;
@@ -782,7 +784,7 @@
       width: 100%;
       height: 100%;
       min-height: 420px;
-      background: #0c1322;
+      background: var(--map-ocean, #0c1322);
     }
 
     .leaflet-popup-content-wrapper {
@@ -3374,7 +3376,6 @@
             CONTINENTALES GARANTIZADAS + TESELAS CARTO/OSM + PALEOGEOGRAFÍA
          -------------------------------------------------------------------- */
       let leafletMap = null;
-      let baseTileLayer = null;
       let vectorContinentsLayer = null;
       let markersLayer = null;
       let driftLayerGroup = null;
@@ -3393,107 +3394,80 @@
         leafletMap = L.map("leafletMap", {
           center: [18, 10],
           zoom: 2,
-          minZoom: 1,
-          maxZoom: 10,
-          worldCopyJump: true
+          minZoom: 2,
+          maxZoom: 7,
+          maxBounds: [[-85, -200], [85, 200]],
+          maxBoundsViscosity: 1.0
         });
+        leafletMap.attributionControl.addAttribution(
+          'Mapa base: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (dominio público)'
+        );
 
         vectorContinentsLayer = L.layerGroup().addTo(leafletMap);
         driftLayerGroup = L.layerGroup().addTo(leafletMap);
         markersLayer = L.layerGroup().addTo(leafletMap);
 
         window.dinochronMap = leafletMap;
-        updateLeafletTiles();
         renderVectorContinents();
         renderLeafletMarkers();
       }
 
-      function updateLeafletTiles() {
-        if (!leafletMap) return;
-        if (baseTileLayer) {
-          leafletMap.removeLayer(baseTileLayer);
-        }
+      // Mapa base propio dibujado con Natural Earth (dominio público; data/basemap.json: tierra, lagos
+      // y fronteras, generado con tools/build-basemap.py). No usa servidores de teselas ni claves de
+      // API: CARTO exige clave desde septiembre de 2026 y, sin ella, devuelve una marca de agua.
+      let basemapData = null;
+      let basemapRequest = null;
 
-        const isDark = state.theme === "dark";
-        const tileUrl = isDark
-          ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-          : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
-
-        baseTileLayer = L.tileLayer(tileUrl, {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
-          subdomains: "abcd",
-          maxZoom: 18
-        });
-
-        // El contorno de respaldo solo aparece si no llega ninguna tesela (>= 3 errores sin ninguna
-        // carga); un error suelto con el resto cargado no debe tapar el mapa base.
-        tilesFailed = false;
-        let tilesLoaded = 0;
-        let tilesErrored = 0;
-        baseTileLayer.on("tileload", () => {
-          tilesLoaded++;
-          if (tilesFailed) {
-            tilesFailed = false;
-            renderVectorContinents();
-          }
-        });
-        baseTileLayer.on("tileerror", () => {
-          tilesErrored++;
-          if (tilesLoaded === 0 && tilesErrored >= 3 && !tilesFailed) {
-            tilesFailed = true;
-            renderVectorContinents();
-          }
-        });
-
-        if (state.driftOverlay === "none") baseTileLayer.addTo(leafletMap);
-        renderVectorContinents();
-      }
-
-      // Contorno de respaldo (Natural Earth 110m, dominio público; data/ne-land-110m.geojson).
-      // Solo se dibuja si las teselas del mapa base no cargan (sin red o CDN caído); con teselas
-      // no se superpone nada, así que la costa nunca queda desalineada al hacer zoom.
-      let tilesFailed = false;
-      let modernLandData = null;
-      let modernLandRequest = null;
-
-      function loadModernLand() {
-        if (modernLandData) return Promise.resolve(modernLandData);
-        if (!modernLandRequest) {
-          modernLandRequest = fetch("data/ne-land-110m.geojson")
+      function loadBasemap() {
+        if (basemapData) return Promise.resolve(basemapData);
+        if (!basemapRequest) {
+          basemapRequest = fetch("data/basemap.json")
             .then((res) => {
               if (!res.ok) throw new Error(`HTTP ${res.status}`);
               return res.json();
             })
-            .then((data) => (modernLandData = data))
+            .then((data) => (basemapData = data))
             .catch((err) => {
-              modernLandRequest = null;
+              basemapRequest = null;
               throw err;
             });
         }
-        return modernLandRequest;
+        return basemapRequest;
+      }
+
+      // Cambio de tema: el color del océano lo da la variable CSS --map-ocean; aquí se repinta lo demás.
+      function applyMapTheme() {
+        if (!leafletMap) return;
+        renderVectorContinents();
+        if (PALEO_AGES[state.driftOverlay]) updateDriftOverlay();
       }
 
       function renderVectorContinents() {
         if (!vectorContinentsLayer) return;
         vectorContinentsLayer.clearLayers();
-        if (state.driftOverlay !== "none" || !tilesFailed) return;
+        if (state.driftOverlay !== "none") return;
 
-        loadModernLand()
+        loadBasemap()
           .then((data) => {
-            if (state.driftOverlay !== "none" || !tilesFailed) return;
+            if (state.driftOverlay !== "none") return;
             vectorContinentsLayer.clearLayers();
             const isDark = state.theme === "dark";
-            L.geoJSON(data, {
+            const ocean = isDark ? "#0c1322" : "#cfe2f0"; // igual que --map-ocean
+            const shoreline = isDark ? "#475569" : "#94a3b8";
+            L.geoJSON(data.land, {
               interactive: false,
-              style: {
-                color: isDark ? "#475569" : "#64748b",
-                weight: 0.8,
-                fillColor: isDark ? "#1e293b" : "#cbd5e1",
-                fillOpacity: 0.9
-              }
+              style: { color: shoreline, weight: 0.6, fillColor: isDark ? "#1e293b" : "#f3efe3", fillOpacity: 1 }
+            }).addTo(vectorContinentsLayer);
+            L.geoJSON(data.lakes, {
+              interactive: false,
+              style: { color: shoreline, weight: 0.5, fillColor: ocean, fillOpacity: 1 }
+            }).addTo(vectorContinentsLayer);
+            L.geoJSON(data.borders, {
+              interactive: false,
+              style: { color: isDark ? "#64748b" : "#a8a29e", weight: 0.7, dashArray: "3 3", fill: false }
             }).addTo(vectorContinentsLayer);
           })
-          .catch((err) => console.warn("[DinoChron] No se pudo cargar el contorno de respaldo:", err));
+          .catch((err) => console.warn("[DinoChron] No se pudo cargar el mapa base:", err));
       }
 
       function createBoneDivIcon(period, isSelected) {
@@ -3551,13 +3525,6 @@
       let paleoRequestId = 0;
       let paleoLoadFailed = false;
 
-      function setBaseTilesVisible(visible) {
-        if (!leafletMap || !baseTileLayer) return;
-        const shown = leafletMap.hasLayer(baseTileLayer);
-        if (visible && !shown) baseTileLayer.addTo(leafletMap);
-        if (!visible && shown) leafletMap.removeLayer(baseTileLayer);
-      }
-
       async function loadPaleoCoastlines(age) {
         if (paleoCache[age]) return paleoCache[age];
         const res = await fetch(`data/paleocoastlines-${age}Ma.geojson`);
@@ -3588,9 +3555,8 @@
         const requestId = ++paleoRequestId;
         paleoLoadFailed = false;
 
-        // En una época pasada no se muestra la geografía actual (teselas, contornos ni yacimientos
-        // en sus coordenadas de hoy), porque quedarían fuera de lugar sobre la reconstrucción.
-        setBaseTilesVisible(!age);
+        // En una época pasada no se muestra la geografía actual (mapa base ni yacimientos en sus
+        // coordenadas de hoy), porque quedarían fuera de lugar sobre la reconstrucción.
         renderVectorContinents();
         renderLeafletMarkers();
         updatePaleoNote();
@@ -3807,7 +3773,7 @@
           document.documentElement.setAttribute("data-theme", state.theme);
           document.getElementById("themeIcon").textContent = state.theme === "dark" ? "☀️" : "🌙";
           applyTranslations();
-          updateLeafletTiles();
+          applyMapTheme();
         });
 
         document.querySelectorAll(".tab-btn").forEach((btn) => {

@@ -13,6 +13,7 @@ Portal educativo interactivo de paleontología con visualización 3D (**Three.js
 
 - **Laboratorio 3D (8 especímenes):** *Tyrannosaurus rex* (`trex`), *Triceratops horridus* (`triceratops`), *Spinosaurus aegyptiacus* (`spinosaurus`), *Stegosaurus stenops* (`stegosaurus`), *Velociraptor mongoliensis* (`velociraptor`), *Patagotitan mayorum* (`patagotitan`), *Allosaurus fragilis* (`allosaurus`) y *Brachiosaurus altithorax* (`brachiosaurus`), con auto-rotación, rayos X y rejilla métrica.
 - **Mapamundi de Excavación (`#leafletMap`):** instancia `window.dinochronMap`, capas `vectorContinentsLayer`, `driftLayerGroup` y `markersLayer`, respaldo vectorial GeoJSON, recálculo con `invalidateSize()` en `mod3`, y 14 yacimientos (incluidos Las Hoyas, Lo Hueco, Lourinhã, Tendaguru y Plaza Huincul) con ficha trilingüe y cita bibliográfica.
+- **Mapa base propio:** tierra, lagos y fronteras de Natural Earth (dominio público) dibujados como capas vectoriales; sin claves de API ni servidores de teselas (CARTO exige clave desde septiembre de 2026).
 - **Paleogeografía (220, 150 y 70 Ma):** costas actuales reconstruidas con el modelo de placas de EarthByte (Müller et al., 2019; datos CC BY, véase [data/README.md](data/README.md)); en una época pasada se oculta la geografía actual. No incluye mares interiores ni cambios del nivel del mar.
 - **Interfaz y referencias:** soporte de tema claro/oscuro y acordeón `<details class="refs-accordion">` plegado por defecto.
 

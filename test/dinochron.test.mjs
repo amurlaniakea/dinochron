@@ -180,7 +180,7 @@ test('paleogeography: reconstructed coastlines are valid GeoJSON and wired to th
     assert.ok(maxLat > 60, `${file}: no northern landmasses`);
   }
   assert.ok(html.includes('data/paleocoastlines-${age}Ma.geojson'), 'Map must load the reconstructed coastlines');
-  assert.ok(html.includes('setBaseTilesVisible(!age)'), 'Modern tiles must be hidden in past eras');
+  assert.ok(html.includes('if (state.driftOverlay !== "none") return;'), 'Modern basemap must be hidden in past eras');
   assert.ok(!html.includes('Mar Interior Occidental (70 Ma)'), 'Hand-drawn polygons should be gone');
   assert.ok(html.includes('10.1029/2018TC005462'), 'Missing plate-model reference');
   assert.ok(fs.readFileSync('data/README.md', 'utf8').includes('CC BY 3.0'), 'data/README.md must state the data license');
@@ -190,17 +190,23 @@ test('paleogeography: reconstructed coastlines are valid GeoJSON and wired to th
   }
 });
 
-test('modern-geography fallback uses Natural Earth land, not the hand-drawn mask', () => {
+test('basemap: self-drawn Natural Earth vector map, no tile servers or API keys', () => {
   assert.ok(!html.includes('MODERN_CONTINENTS_GEOJSON'), 'Hand-drawn continents mask should be gone');
-  assert.ok(html.includes('data/ne-land-110m.geojson'), 'Fallback must load Natural Earth land');
-  const fc = JSON.parse(fs.readFileSync('data/ne-land-110m.geojson', 'utf8'));
-  assert.equal(fc.type, 'FeatureCollection');
-  assert.ok(fc.features.length >= 100, 'Expected >= 100 land polygons');
-  const vertices = fc.features.reduce((n, f) => n + f.geometry.coordinates[0].length, 0);
-  assert.ok(vertices > 5000, 'Land outline looks too coarse');
-  for (const f of fc.features) {
+  assert.ok(!/cartocdn|L\.tileLayer|openstreetmap\.org\/\{z\}/.test(html), 'No tile servers allowed (CARTO needs an API key)');
+  assert.ok(html.includes('data/basemap.json'), 'Basemap data must be loaded');
+  assert.ok(!fs.existsSync('data/ne-land-110m.geojson'), 'Superseded fallback file should be removed');
+  const size = fs.statSync('data/basemap.json').size;
+  assert.ok(size > 100 * 1024 && size < 700 * 1024, `basemap.json size out of range: ${size}`);
+  const map = JSON.parse(fs.readFileSync('data/basemap.json', 'utf8'));
+  assert.ok(map.land.features.length >= 500, 'Too few land polygons');
+  assert.ok(map.lakes.features.length >= 10, 'Too few lakes');
+  assert.ok(map.borders.features.length >= 200, 'Too few border lines');
+  for (const f of [...map.land.features, ...map.lakes.features]) {
     const ring = f.geometry.coordinates[0];
+    assert.ok(ring.length >= 4, 'Degenerate polygon');
     assert.deepEqual(ring[0], ring[ring.length - 1], 'Ring not closed');
   }
+  for (const f of map.borders.features) assert.ok(f.geometry.coordinates.length >= 2, 'Degenerate border line');
+  assert.ok(html.includes('Natural Earth'), 'Attribution to Natural Earth missing');
   assert.ok(fs.readFileSync('data/README.md', 'utf8').includes('Natural Earth'), 'data/README.md must credit Natural Earth');
 });

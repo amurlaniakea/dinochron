@@ -26,9 +26,22 @@ pip install pygplates shapely
 python3 tools/build-paleocoastlines.py entrada data
 ```
 
-## Contorno de respaldo de la geografía actual
+## Mapa base de la geografía actual
 
-`ne-land-110m.geojson` es la capa *Land* 1:110m de [Natural Earth](https://www.naturalearthdata.com/)
-(dominio público), con coordenadas redondeadas a 2 decimales. Solo se dibuja si el mapa base
-(CARTO/OpenStreetMap) no carga. Se descargó de
-<https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson>.
+`basemap.json` es el mapa base propio: tierra, grandes lagos y fronteras de
+[Natural Earth](https://www.naturalearthdata.com/) 1:50m (dominio público), simplificados a 0,03° y con
+coordenadas a 2 decimales. Se dibuja con Leaflet como capas vectoriales, sin servidores de teselas.
+
+Se sustituyó el mapa de teselas de CARTO porque desde septiembre de 2026 exige una clave de API y, sin ella,
+devuelve teselas con la marca de agua «API KEY REQUIRED». Este mapa no depende de ningún servicio externo
+ni de claves, y funciona sin conexión una vez cargada la página.
+
+Para regenerarlo (descarga `ne_50m_land`, `ne_50m_admin_0_boundary_lines_land` y `ne_50m_lakes` en formato GeoJSON de
+<https://github.com/nvkelso/natural-earth-vector/tree/master/geojson>):
+
+```bash
+pip install shapely
+python3 tools/build-basemap.py <carpeta-con-los-geojson> data/basemap.json
+```
+
+Limitaciones: no hay calles, ciudades ni relieve; la generalización de 0,03° es adecuada hasta el zoom 7.
