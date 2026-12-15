@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Si usas este software, cítalo con estos metadatos."
+title: "DinoChron – Portal Interactivo de Paleontología"
+type: software
+authors:
+  - family-names: "Sordo Martínez"
+    given-names: "Pedro"
+    email: "amurlaniakea@gmail.com"
+repository-code: "https://github.com/amurlaniakea/dinochron"
+url: "https://amurlaniakea.github.io/dinochron/"
+license: AGPL-3.0-or-later
+keywords:
+  - paleontology
+  - dinosaurs
+  - education
+  - threejs
+  - leaflet
+  - chartjs

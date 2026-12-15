@@ -20,7 +20,7 @@ Portal educativo interactivo de paleontología con visualización 3D (**Three.js
 Clona el repositorio y arranca un servidor HTTP local:
 
 ```bash
-git clone [https://github.com/amurlaniakea/dinochron.git](https://github.com/amurlaniakea/dinochron.git)
+git clone https://github.com/amurlaniakea/dinochron.git
 cd dinochron
 python3 -m http.server 8000
 ```
@@ -40,8 +40,25 @@ python3 -m http.server 8000
 ## Pruebas y CI/CD
 
 ```bash
-cd ~/projects/dinochron && node --test && gh run list -R amurlaniakea/dinochron --limit 3
+node --test            # tests estáticos y de comportamiento
+node tools/check-sri.mjs   # comprueba los hashes SRI contra el CDN (necesita red)
 ```
+
+El CI (`.github/workflows/validate.yml`) ejecuta ambos en Node 20 y 22.
+
+## Cómo citar
+
+```bibtex
+@software{sordo_dinochron_2026,
+  author = {Sordo Martínez, Pedro},
+  title  = {DinoChron – Portal Interactivo de Paleontología},
+  year   = {2026},
+  url    = {https://github.com/amurlaniakea/dinochron},
+  license = {AGPL-3.0-or-later}
+}
+```
+
+GitHub también muestra el botón «Cite this repository» a partir de [CITATION.cff](CITATION.cff).
 
 ## Licencia
 
@@ -52,3 +69,9 @@ Este proyecto se distribuye bajo la licencia oficial **GNU Affero General Public
 - **Autor:** Pedro Sordo Martínez (`MagoPredator`)
 - **GitHub:** https://github.com/amurlaniakea
 - **Correo electrónico:** amurlaniakea@gmail.com
+
+---
+
+© 2026 Pedro Sordo Martínez · [MagoPredator](https://dev.to/magopredator) SPAIN
+
+*Tecnósfera al servicio de la Biósfera. — La Paz Es El Camino.*

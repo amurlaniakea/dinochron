@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="es" data-theme="dark">
 <head>
+  <!--
+    SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com>
+    SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DinoChron – Portal Interactivo de Paleontología</title>
@@ -1370,7 +1374,7 @@
         <span style="margin-left: 0.5rem;" data-i18n="footerNote">Portal Educativo Abierto de Paleontología</span>
       </div>
       <div class="signature">
-        <span class="sig-mago">MagoPredator</span> <span class="sig-spain">SPAIN</span>
+        <a href="https://dev.to/magopredator" target="_blank" rel="noopener me" style="text-decoration:none;color:inherit;"><span class="sig-mago">MagoPredator</span> <span class="sig-spain">SPAIN</span></a>
       </div>
     </div>
   </footer>
@@ -3461,7 +3465,6 @@
 
         window.dinochronMap = leafletMap;
         updateLeafletTiles();
-        document.querySelectorAll('.tab-btn[data-tab="mod3"]').forEach(b => b.addEventListener('click', () => setTimeout(() => leafletMap.invalidateSize(), 80)));
         renderVectorContinents();
         renderLeafletMarkers();
       }

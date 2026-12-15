@@ -141,3 +141,19 @@ test('external assets: single pinned CDN host with SRI and crossorigin=anonymous
     assert.ok(/\bcrossorigin="anonymous"/.test(tag), `Missing crossorigin=anonymous: ${url}`);
   }
 });
+
+test('repo standard: SPDX headers, citation metadata, dev.to signature and slogan', () => {
+  assert.ok(html.includes('SPDX-License-Identifier: AGPL-3.0-or-later'), 'index.html needs SPDX header');
+  for (const f of ['test/dinochron.test.mjs', 'tools/check-sri.mjs']) {
+    assert.ok(fs.readFileSync(f, 'utf8').includes('SPDX-License-Identifier: AGPL-3.0-or-later'), `${f} needs SPDX header`);
+  }
+  const cff = fs.readFileSync('CITATION.cff', 'utf8');
+  assert.ok(cff.includes('family-names: "Sordo Martínez"') && cff.includes('license: AGPL-3.0-or-later'));
+  assert.ok(fs.existsSync('.nojekyll') && fs.existsSync('.gitignore'));
+  assert.ok(/<a href="https:\/\/dev\.to\/magopredator" target="_blank" rel="noopener me"/.test(html), 'Signature must link to dev.to in a new tab');
+  const readme = fs.readFileSync('README.md', 'utf8');
+  assert.ok(readme.includes('## Cómo citar') && readme.includes('https://dev.to/magopredator') && readme.includes('© 2026 Pedro Sordo Martínez'));
+  assert.ok(!readme.includes('[https://'), 'Broken markdown-in-URL links in README');
+  const ci = fs.readFileSync('.github/workflows/validate.yml', 'utf8');
+  assert.ok(ci.includes("'20'") && ci.includes("'22'") && ci.includes('tools/check-sri.mjs'));
+});
