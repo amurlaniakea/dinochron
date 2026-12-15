@@ -157,3 +157,35 @@ test('repo standard: SPDX headers, citation metadata, dev.to signature and sloga
   const ci = fs.readFileSync('.github/workflows/validate.yml', 'utf8');
   assert.ok(ci.includes("'20'") && ci.includes("'22'") && ci.includes('tools/check-sri.mjs'));
 });
+
+test('paleogeography: reconstructed coastlines are valid GeoJSON and wired to the map', () => {
+  for (const age of [70, 150, 220]) {
+    const file = `data/paleocoastlines-${age}Ma.geojson`;
+    assert.ok(fs.statSync(file).size < 200 * 1024, `${file} is too large`);
+    const fc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(fc.type, 'FeatureCollection');
+    assert.ok(fc.features.length >= 50, `${file}: too few polygons`);
+    let maxLat = -90;
+    for (const f of fc.features) {
+      assert.equal(f.geometry.type, 'Polygon');
+      for (const ring of f.geometry.coordinates) {
+        assert.ok(ring.length >= 4, `${file}: degenerate ring`);
+        assert.deepEqual(ring[0], ring[ring.length - 1], `${file}: ring not closed`);
+        for (const [lon, lat] of ring) {
+          assert.ok(lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90, `${file}: bad coordinate`);
+          maxLat = Math.max(maxLat, lat);
+        }
+      }
+    }
+    assert.ok(maxLat > 60, `${file}: no northern landmasses`);
+  }
+  assert.ok(html.includes('data/paleocoastlines-${age}Ma.geojson'), 'Map must load the reconstructed coastlines');
+  assert.ok(html.includes('setBaseTilesVisible(!age)'), 'Modern tiles must be hidden in past eras');
+  assert.ok(!html.includes('Mar Interior Occidental (70 Ma)'), 'Hand-drawn polygons should be gone');
+  assert.ok(html.includes('10.1029/2018TC005462'), 'Missing plate-model reference');
+  assert.ok(fs.readFileSync('data/README.md', 'utf8').includes('CC BY 3.0'), 'data/README.md must state the data license');
+  for (const lang of ['es', 'en', 'fr']) {
+    const block = html.slice(html.indexOf(`${lang}: {`, html.indexOf('const I18N')));
+    assert.ok(block.includes('paleoNote:') && block.includes('paleoNoteError:'), `Missing paleo notes for ${lang}`);
+  }
+});

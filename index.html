@@ -796,6 +796,12 @@
       background: var(--bg-secondary) !important;
     }
 
+    .paleo-note {
+      margin: 0.5rem 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary, inherit);
+    }
+
     .map-legend {
       display: flex;
       flex-wrap: wrap;
@@ -1279,7 +1285,7 @@
             <button class="action-btn active" data-drift="none" data-i18n="driftNone">🌐 Geografía Actual</button>
             <button class="action-btn" data-drift="pangea" data-i18n="driftPangeaBtn">🗺️ Supercontinente Pangea (220 Ma)</button>
             <button class="action-btn" data-drift="jurassic" data-i18n="driftJurassicBtn">🗺️ Laurasia / Gondwana (150 Ma)</button>
-            <button class="action-btn" data-drift="cretaceous" data-i18n="driftCretaceousBtn">🗺️ Mares Cretácicos (70 Ma)</button>
+            <button class="action-btn" data-drift="cretaceous" data-i18n="driftCretaceousBtn">🗺️ Cretácico final (70 Ma)</button>
           </div>
 
           <div class="map-legend">
@@ -1287,6 +1293,8 @@
             <span class="legend-item"><span class="legend-dot" style="background:#10b981;"></span> <span data-i18n="legJurassic">Jurásico (201-145 Ma)</span></span>
             <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> <span data-i18n="legCretaceous">Cretácico (145-66 Ma)</span></span>
           </div>
+
+          <p class="paleo-note" id="paleoNote" role="status" aria-live="polite" hidden></p>
 
           <div class="site-chips" id="siteChips"></div>
         </div>
@@ -1359,6 +1367,7 @@
         <li>Taylor, M. P. (2009). A re-evaluation of <em>Brachiosaurus altithorax</em> Riggs 1903 (Dinosauria, Sauropoda) and its generic separation from <em>Giraffatitan brancai</em> (Janensch 1914). <em>Journal of Vertebrate Paleontology</em>, 29(3), 787–806. DOI: 10.1671/039.029.0309</li>
         <li>Bonaparte, J. F., & Coria, R. A. (1993). Un nuevo y gigantesco saurópodo titanosaurio de la Formación Río Limay (Albiano-Cenomaniano) de la Provincia del Neuquén, Argentina. <em>Ameghiniana</em>, 30(3), 271–282.</li>
         <li>Mateus, O., Walen, A., & Antunes, M. T. (2006). The large theropod fauna of the Lourinhã Formation (Portugal) and its similarity to that of the Morrison Formation, with a description of a new species of <em>Allosaurus</em>. <em>New Mexico Museum of Natural History and Science Bulletin</em>, 36, 123–129.</li>
+        <li>Müller, R. D., Zahirovic, S., Williams, S. E., Cannon, J., Seton, M., Bower, D. J., et al. (2019). A global plate model including lithospheric deformation along major rifts and orogens since the Triassic. <em>Tectonics</em>, 38. DOI: 10.1029/2018TC005462 (datos: EarthByte, CC BY)</li>
         <li>Berner, R. A. (2006). GEOCARBSULF: A combined model for Phanerozoic atmospheric O2 and CO2. <em>Geochimica et Cosmochimica Acta</em>, 70(23), 5653–5664. DOI: 10.1016/j.gca.2005.11.032</li>
       </ul></details>
     </div>
@@ -1430,7 +1439,9 @@
           driftNone: "🌐 Geografía Actual",
           driftPangeaBtn: "🗺️ Supercontinente Pangea (220 Ma)",
           driftJurassicBtn: "🗺️ Laurasia / Gondwana (150 Ma)",
-          driftCretaceousBtn: "🗺️ Mares Cretácicos (70 Ma)",
+          driftCretaceousBtn: "🗺️ Cretácico final (70 Ma)",
+          paleoNote: "Reconstrucción a {age} Ma: costas actuales movidas con el modelo de placas de Müller et al. (2019, EarthByte; CC BY). No incluye mares interiores ni cambios del nivel del mar, y los yacimientos se muestran solo en la geografía actual.",
+          paleoNoteError: "No se pudo cargar la reconstrucción paleogeográfica. Comprueba tu conexión e inténtalo de nuevo.",
           legTriassic: "Triásico (252-201 Ma)",
           legJurassic: "Jurásico (201-145 Ma)",
           legCretaceous: "Cretácico (145-66 Ma)",
@@ -1504,7 +1515,9 @@
           driftNone: "🌐 Modern Geography",
           driftPangeaBtn: "🗺️ Pangaea Supercontinent (220 Ma)",
           driftJurassicBtn: "🗺️ Laurasia / Gondwana (150 Ma)",
-          driftCretaceousBtn: "🗺️ Cretaceous Seas (70 Ma)",
+          driftCretaceousBtn: "🗺️ Late Cretaceous (70 Ma)",
+          paleoNote: "Reconstruction at {age} Ma: present-day coastlines moved with the plate model of Müller et al. (2019, EarthByte; CC BY). It does not include inland seas or sea-level changes, and dig sites are shown only on modern geography.",
+          paleoNoteError: "The paleogeographic reconstruction could not be loaded. Check your connection and try again.",
           legTriassic: "Triassic (252-201 Ma)",
           legJurassic: "Jurassic (201-145 Ma)",
           legCretaceous: "Cretaceous (145-66 Ma)",
@@ -1578,7 +1591,9 @@
           driftNone: "🌐 Géographie Actuelle",
           driftPangeaBtn: "🗺️ Supercontinent Pangée (220 Ma)",
           driftJurassicBtn: "🗺️ Laurasie / Gondwana (150 Ma)",
-          driftCretaceousBtn: "🗺️ Mers Crétacées (70 Ma)",
+          driftCretaceousBtn: "🗺️ Crétacé supérieur (70 Ma)",
+          paleoNote: "Reconstruction à {age} Ma : côtes actuelles déplacées avec le modèle de plaques de Müller et al. (2019, EarthByte ; CC BY). Elle n'inclut ni mers intérieures ni variations du niveau marin, et les sites de fouille ne sont affichés que sur la géographie actuelle.",
+          paleoNoteError: "Impossible de charger la reconstruction paléogéographique. Vérifiez votre connexion et réessayez.",
           legTriassic: "Trias (252-201 Ma)",
           legJurassic: "Jurassique (201-145 Ma)",
           legCretaceous: "Crétacé (145-66 Ma)",
@@ -3491,13 +3506,14 @@
           renderVectorContinents();
         });
 
-        baseTileLayer.addTo(leafletMap);
+        if (state.driftOverlay === "none") baseTileLayer.addTo(leafletMap);
         renderVectorContinents();
       }
 
       function renderVectorContinents() {
         if (!vectorContinentsLayer) return;
         vectorContinentsLayer.clearLayers();
+        if (state.driftOverlay !== "none") return;
 
         const isDark = state.theme === "dark";
         const geoStyle = {
@@ -3529,6 +3545,7 @@
       function renderLeafletMarkers() {
         if (!markersLayer) return;
         markersLayer.clearLayers();
+        if (state.driftOverlay !== "none") return;
 
         const filtered =
           state.periodFilter === "all"
@@ -3557,57 +3574,72 @@
         });
       }
 
+      // Costas actuales reconstruidas a cada edad con el modelo de placas de EarthByte
+      // (Müller et al. 2019). Datos en data/, generados con tools/build-paleocoastlines.py.
+      const PALEO_AGES = { pangea: 220, jurassic: 150, cretaceous: 70 };
+      const paleoCache = {};
+      let paleoRequestId = 0;
+      let paleoLoadFailed = false;
+
+      function setBaseTilesVisible(visible) {
+        if (!leafletMap || !baseTileLayer) return;
+        const shown = leafletMap.hasLayer(baseTileLayer);
+        if (visible && !shown) baseTileLayer.addTo(leafletMap);
+        if (!visible && shown) leafletMap.removeLayer(baseTileLayer);
+      }
+
+      async function loadPaleoCoastlines(age) {
+        if (paleoCache[age]) return paleoCache[age];
+        const res = await fetch(`data/paleocoastlines-${age}Ma.geojson`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        paleoCache[age] = await res.json();
+        return paleoCache[age];
+      }
+
+      function updatePaleoNote() {
+        const note = document.getElementById("paleoNote");
+        if (!note) return;
+        const age = PALEO_AGES[state.driftOverlay];
+        if (!age) {
+          note.hidden = true;
+          note.textContent = "";
+          return;
+        }
+        note.hidden = false;
+        note.textContent = paleoLoadFailed
+          ? t("paleoNoteError")
+          : t("paleoNote").replace("{age}", String(age));
+      }
+
       function updateDriftOverlay() {
         if (!driftLayerGroup) return;
         driftLayerGroup.clearLayers();
+        const age = PALEO_AGES[state.driftOverlay];
+        const requestId = ++paleoRequestId;
+        paleoLoadFailed = false;
+
+        // En una época pasada no se muestra la geografía actual (teselas, contornos ni yacimientos
+        // en sus coordenadas de hoy), porque quedarían fuera de lugar sobre la reconstrucción.
+        setBaseTilesVisible(!age);
         renderVectorContinents();
+        renderLeafletMarkers();
+        updatePaleoNote();
+        if (!age) return;
 
-        if (state.driftOverlay === "pangea") {
-          L.polygon(
-            [
-              [55, -45], [62, 25], [35, 45], [10, 25], [-55, 15],
-              [-65, -35], [-25, -55], [15, -45]
-            ],
-            { color: "#e07a5f", fillColor: "#e07a5f", fillOpacity: 0.25, weight: 2.5, dashArray: "6,4" }
-          )
-            .bindTooltip("Supercontinente Pangea (220 Ma)")
-            .addTo(driftLayerGroup);
-
-          L.polygon(
-            [[25, 25], [35, 85], [5, 95], [-5, 35]],
-            { color: "#06b6d4", fillColor: "#06b6d4", fillOpacity: 0.28, weight: 2 }
-          )
-            .bindTooltip("Océano Paleotetis / Tetis")
-            .addTo(driftLayerGroup);
-        } else if (state.driftOverlay === "jurassic") {
-          L.polygon(
-            [[65, -95], [68, 65], [35, 85], [25, -25], [32, -85]],
-            { color: "#10b981", fillColor: "#10b981", fillOpacity: 0.25, weight: 2.5 }
-          )
-            .bindTooltip("Laurasia (150 Ma)")
-            .addTo(driftLayerGroup);
-
-          L.polygon(
-            [[10, -65], [15, 45], [-45, 55], [-60, -45]],
-            { color: "#d97706", fillColor: "#d97706", fillOpacity: 0.25, weight: 2.5 }
-          )
-            .bindTooltip("Gondwana (150 Ma)")
-            .addTo(driftLayerGroup);
-        } else if (state.driftOverlay === "cretaceous") {
-          L.polygon(
-            [[65, -112], [65, -95], [28, -92], [28, -106]],
-            { color: "#38bdf8", fillColor: "#38bdf8", fillOpacity: 0.36, weight: 2 }
-          )
-            .bindTooltip("Mar Interior Occidental (70 Ma)")
-            .addTo(driftLayerGroup);
-
-          L.polygon(
-            [[52, -10], [54, 42], [32, 48], [30, -8]],
-            { color: "#38bdf8", fillColor: "#38bdf8", fillOpacity: 0.34, weight: 2 }
-          )
-            .bindTooltip("Archipiélago Europeo y Mar de Tetis (70 Ma)")
-            .addTo(driftLayerGroup);
-        }
+        loadPaleoCoastlines(age)
+          .then((data) => {
+            if (requestId !== paleoRequestId || !PALEO_AGES[state.driftOverlay]) return;
+            L.geoJSON(data, {
+              interactive: false,
+              style: { color: "#064e3b", weight: 0.8, fillColor: "#10b981", fillOpacity: 0.75 }
+            }).addTo(driftLayerGroup);
+          })
+          .catch((err) => {
+            console.warn("[DinoChron] No se pudieron cargar las costas reconstruidas:", err);
+            if (requestId !== paleoRequestId) return;
+            paleoLoadFailed = true;
+            updatePaleoNote();
+          });
       }
 
       function selectDigSite(siteId, panToSite = true) {
@@ -3783,6 +3815,7 @@
         renderSiteChips();
         renderSiteDossier();
         renderAllQuizzes();
+        updatePaleoNote();
       }
 
       function bindUIEvents() {
