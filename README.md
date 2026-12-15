@@ -12,7 +12,7 @@ Portal educativo interactivo de paleontología con visualización 3D (**Three.js
 ## Módulos y características
 
 - **Laboratorio 3D (8 especímenes):** *Tyrannosaurus rex* (`trex`), *Triceratops horridus* (`triceratops`), *Spinosaurus aegyptiacus* (`spinosaurus`), *Stegosaurus stenops* (`stegosaurus`), *Velociraptor mongoliensis* (`velociraptor`), *Patagotitan mayorum* (`patagotitan`), *Allosaurus fragilis* (`allosaurus`) y *Brachiosaurus altithorax* (`brachiosaurus`), con auto-rotación, rayos X y rejilla métrica.
-- **Mapamundi de Excavación (`#leafletMap`):** instancia `window.dinochronMap`, capas `vectorContinentsLayer`, `driftLayerGroup` y `markersLayer`, respaldo vectorial GeoJSON, recálculo con `invalidateSize()` en `mod3`, y yacimientos globales e ibéricos vía `DINOCHRON_EXTRA_SITES` y `scripts/connect-sites-extra.js`.
+- **Mapamundi de Excavación (`#leafletMap`):** instancia `window.dinochronMap`, capas `vectorContinentsLayer`, `driftLayerGroup` y `markersLayer`, respaldo vectorial GeoJSON, recálculo con `invalidateSize()` en `mod3`, y 14 yacimientos (incluidos Las Hoyas, Lo Hueco, Lourinhã, Tendaguru y Plaza Huincul) con ficha trilingüe y cita bibliográfica.
 - **Interfaz y referencias:** soporte de tema claro/oscuro y acordeón `<details class="refs-accordion">` plegado por defecto.
 
 ## Instalación
