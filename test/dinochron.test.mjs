@@ -102,3 +102,18 @@ test('3D lab: WebGL failure is handled, geometries are disposed and modules star
   }
   assert.equal(html.split('webglError:').length - 1, 3, 'webglError must exist exactly once per language');
 });
+
+test('quiz options are shuffled with a valid permutation and answers keep the original index', () => {
+  const m = html.match(/function shuffledOrder\([\s\S]*?\n      \}\n/);
+  assert.ok(m, 'shuffledOrder() not found');
+  const shuffledOrder = vm.runInNewContext(`(${m[0]})`, {});
+  for (const rng of [() => 0, () => 0.999999, (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })()]) {
+    for (let n = 1; n <= 6; n++) {
+      const order = shuffledOrder(n, rng);
+      assert.deepEqual([...order].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i));
+    }
+  }
+  const moved = Array.from({ length: 200 }, () => shuffledOrder(3)[0] !== 0).filter(Boolean).length;
+  assert.ok(moved > 60, 'Option 0 should not always stay first');
+  assert.ok(html.includes('const oIdx = Number(btn.dataset.o);'), 'evaluateQuiz must read the original index from data-o');
+});

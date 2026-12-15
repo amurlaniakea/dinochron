@@ -3644,6 +3644,23 @@
       /* --------------------------------------------------------------------
          10. GAMIFICACIÓN (QUIZZES E INSIGNIAS)
          -------------------------------------------------------------------- */
+      // Orden de presentación de las opciones: permutación Fisher-Yates estable durante la sesión
+      // (las respuestas se guardan con el índice ORIGINAL de la opción, así que evaluar no cambia).
+      function shuffledOrder(n, rng = Math.random) {
+        const order = Array.from({ length: n }, (_, i) => i);
+        for (let i = n - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+        return order;
+      }
+      const quizOrder = {};
+      function getQuizOrder(modKey, qIdx, n) {
+        const key = `${modKey}:${qIdx}`;
+        if (!quizOrder[key] || quizOrder[key].length !== n) quizOrder[key] = shuffledOrder(n);
+        return quizOrder[key];
+      }
+
       function renderAllQuizzes() {
         ["mod1", "mod2", "mod3"].forEach((modKey) => {
           const container = document.getElementById(`quiz-${modKey}`);
@@ -3661,7 +3678,9 @@
               <div class="quiz-q-text">${qIdx + 1}. ${qObj.q[state.lang]}</div>
               <div class="quiz-options">`;
 
-            qObj.opts[state.lang].forEach((optText, oIdx) => {
+            const opts = qObj.opts[state.lang];
+            getQuizOrder(modKey, qIdx, opts.length).forEach((oIdx) => {
+              const optText = opts[oIdx];
               const isSel = answers[qIdx] === oIdx;
               html += `<button type="button" class="quiz-opt-btn ${isSel ? "selected" : ""}" data-mod="${modKey}" data-q="${qIdx}" data-o="${oIdx}">${optText}</button>`;
             });
@@ -3698,7 +3717,8 @@
         qData.questions.forEach((qObj, qIdx) => {
           const chosen = answers[qIdx];
           const buttons = container.querySelectorAll(`.quiz-opt-btn[data-q="${qIdx}"]`);
-          buttons.forEach((btn, oIdx) => {
+          buttons.forEach((btn) => {
+            const oIdx = Number(btn.dataset.o);
             btn.classList.remove("correct", "wrong");
             if (oIdx === qObj.ans) btn.classList.add("correct");
             else if (chosen === oIdx && chosen !== qObj.ans) btn.classList.add("wrong");
